@@ -9,8 +9,36 @@ import net.minecraft.entity.player.EntityPlayer;
  * (spins, flips, hops), so they need no server support. Other players cannot see them.
  */
 public final class EmoteManager {
-    public static final String[] NAMES = {"Spin", "Bounce", "Flip", "Dance", "Bow", "Wobble", "Helicopter", "Levitate"};
-    private static final float[] DURATION = {1.6f, 2.0f, 1.2f, 4.0f, 1.4f, 2.5f, 2.0f, 3.0f};
+    public static final String[] NAMES = {"Spin", "Bounce", "Flip", "Dance", "Bow", "Wobble", "Helicopter", "Levitate",
+            "Wave", "Cheer", "T-Pose", "Dab", "Salute", "Flex", "Clap", "Think"};
+    private static final float[] DURATION = {1.6f, 2.0f, 1.2f, 4.0f, 1.4f, 2.5f, 2.0f, 3.0f,
+            3.0f, 3.0f, 3.0f, 2.0f, 2.5f, 2.5f, 3.0f, 3.0f};
+
+    public static int current() { return current; }
+    public static boolean isPose(int id) { return id >= 8; }
+    public static float elapsed() { return (System.currentTimeMillis() - start) / 1000f; }
+
+    /** Arm/head poses for the bone-based emotes (ids 8+). Angles in radians on a ModelPlayer. */
+    public static void pose(net.minecraft.client.model.ModelPlayer m, int id, float t) {
+        float s = (float) Math.sin(t * 10f);
+        switch (id) {
+            case 8: m.bipedRightArm.rotateAngleZ = 2.6f + s * 0.3f; break;                       // Wave
+            case 9: m.bipedRightArm.rotateAngleZ = 2.9f + s * 0.25f; m.bipedLeftArm.rotateAngleZ = -2.9f - s * 0.25f; break; // Cheer
+            case 10: m.bipedRightArm.rotateAngleZ = 1.57f; m.bipedLeftArm.rotateAngleZ = -1.57f; break; // T-Pose
+            case 11: m.bipedHead.rotateAngleX = 0.7f; m.bipedHead.rotateAngleY = 0.5f;           // Dab
+                m.bipedRightArm.rotateAngleX = -1.3f; m.bipedRightArm.rotateAngleZ = -0.9f;
+                m.bipedLeftArm.rotateAngleZ = -2.0f; break;
+            case 12: m.bipedRightArm.rotateAngleX = -2.6f; m.bipedRightArm.rotateAngleZ = 0.3f; break; // Salute
+            case 13: { float k = 1.35f + (float) Math.sin(t * 6f) * 0.12f;                        // Flex
+                m.bipedRightArm.rotateAngleZ = k; m.bipedLeftArm.rotateAngleZ = -k; break; }
+            case 14: { float c = 0.35f + 0.35f * (float) Math.sin(t * 14f);                       // Clap
+                m.bipedRightArm.rotateAngleX = -1.5f; m.bipedLeftArm.rotateAngleX = -1.5f;
+                m.bipedRightArm.rotateAngleY = c; m.bipedLeftArm.rotateAngleY = -c; break; }
+            case 15: m.bipedRightArm.rotateAngleX = -1.9f; m.bipedRightArm.rotateAngleY = -0.4f; // Think
+                m.bipedHead.rotateAngleZ = 0.2f; break;
+            default: break;
+        }
+    }
 
     private static int current = -1;
     private static long start;
@@ -93,11 +121,13 @@ public final class EmoteManager {
                 GlStateManager.translate(0, Math.sin(Math.PI * pr) * 0.8, 0);
                 GlStateManager.rotate(pr * 1440f, 0, 1, 0);
                 break;
-            default: { // Levitate
+            case 7: { // Levitate
                 float s = (float) Math.sin(Math.PI * pr);
                 GlStateManager.translate(0, 0.6 * Math.min(1f, s * 2f), 0);
                 GlStateManager.rotate(pr * 180f, 0, 1, 0);
+                break;
             }
+            default: break; // pose emotes are applied through EmoteModel
         }
         GlStateManager.translate(-x, -y, -z);
     }

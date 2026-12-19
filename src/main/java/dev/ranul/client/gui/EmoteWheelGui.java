@@ -14,6 +14,12 @@ public class EmoteWheelGui extends RanulScreen {
 
     @Override protected boolean opaque() { return false; }
 
+    private int slot(int i) {
+        int[] s = dev.ranul.client.Config.data.emoteSlots;
+        int id = (s != null && i < s.length) ? s[i] : i;
+        return Math.max(0, Math.min(EmoteManager.NAMES.length - 1, id));
+    }
+
     private int hovered(int mx, int my) {
         float dx = mx - width / 2f, dy = my - height / 2f;
         double dist = Math.sqrt(dx * dx + dy * dy);
@@ -36,11 +42,11 @@ public class EmoteWheelGui extends RanulScreen {
             Draw.ringSector(cx, cy, R_OUT + grow - 1.5f, R_OUT + grow, a0, a1, on ? 0xFFFFFFFF : 0x60FFFFFF);
             double mid = Math.toRadians(i * 45.0 - 90.0);
             float lr = (R_IN + R_OUT) / 2f + (on ? 4 : 0);
-            Draw.centered(EmoteManager.NAMES[i], (float) (cx + Math.cos(mid) * lr), (float) (cy + Math.sin(mid) * lr) - 4, 0xFFFFFFFF);
+            Draw.centered(EmoteManager.NAMES[slot(i)], (float) (cx + Math.cos(mid) * lr), (float) (cy + Math.sin(mid) * lr) - 4, 0xFFFFFFFF);
         }
         Draw.smiley(cx, cy - 6, 9, 0xFFFFFFFF);
         Draw.centered("Emotes", cx, cy + 8, 0xFFB0A0D0);
-        Draw.centered("Click an emote to play it. Moving cancels it. Only you can see emotes.",
+        Draw.centered("Click an emote to play it. Pick which emotes go on the wheel in the Locker > Emotes tab.",
                 cx, height - 16, 0xFF9080B0);
     }
 
@@ -50,7 +56,7 @@ public class EmoteWheelGui extends RanulScreen {
         int h = hovered(mx, my);
         if (h >= 0) {
             mc.displayGuiScreen(null);
-            EmoteManager.play(h);
+            EmoteManager.play(slot(h));
         }
     }
 

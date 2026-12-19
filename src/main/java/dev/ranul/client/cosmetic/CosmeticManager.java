@@ -31,6 +31,7 @@ public final class CosmeticManager {
 
     public static void init() {
         Minecraft mc = Minecraft.getMinecraft();
+        capeDir().mkdirs();
         bandanaTex = mc.getTextureManager().getDynamicTextureLocation("ranul_bandana", new DynamicTexture(makeBandana()));
         moonTex = mc.getTextureManager().getDynamicTextureLocation("ranul_moon", new DynamicTexture(makeMoon()));
         wingTex = mc.getTextureManager().getDynamicTextureLocation("ranul_wing", new DynamicTexture(makeWing()));
@@ -98,9 +99,68 @@ public final class CosmeticManager {
 
     private static float lerp(float a, float b, float t) { return a + (b - a) * t; }
 
-    /** Draws all enabled cosmetics. x, y, z are the player's feet relative to the camera. */
+    // ---------------------------------------------------------------- custom capes
+
+    public static java.io.File capeDir() { return new java.io.File(Minecraft.getMinecraft().mcDataDir, "ranul/capes"); }
+
+    public static java.util.List<String> listCapes() {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        java.io.File[] files = capeDir().listFiles();
+        if (files != null) for (java.io.File f : files) if (f.isFile() && f.getName().toLowerCase().endsWith(".png")) out.add(f.getName());
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    private static final java.util.Map<String, ResourceLocation> CAPES = new java.util.HashMap<String, ResourceLocation>();
+    private static final java.util.Map<String, float[]> CAPE_UV = new java.util.HashMap<String, float[]>();
+
+    private static ResourceLocation capeTexture(String name) {
+        if (CAPES.containsKey(name)) return CAPES.get(name);
+        ResourceLocation loc = null;
+        try {
+            BufferedImage img = javax.imageio.ImageIO.read(new java.io.File(capeDir(), name));
+            if (img != null) {
+                int w = img.getWidth(), h = img.getHeight();
+                // outer face of the cape: 22x17 (OptiFine) layout or the 64x32 vanilla layout
+                float[] uv = (w * 17 == h * 22) ? new float[]{1f / 22, 1f / 17, 11f / 22, 1f}
+                        : new float[]{1f / 64, 1f / 32, 11f / 64, 17f / 32};
+                loc = Minecraft.getMinecraft().getTextureManager()
+                        .getDynamicTextureLocation("ranul_cape_" + Math.abs(name.hashCode()), new DynamicTexture(img));
+                CAPE_UV.put(name, uv);
+            }
+        } catch (Exception ignored) { }
+        CAPES.put(name, loc);
+        return loc;
+    }
+
+    private static void cape(float time, float speed, boolean sneaking) {
+        String n = Config.data.cape;
+        if (n == null || n.isEmpty()) return;
+        ResourceLocation t = capeTexture(n);
+        if (t == null) return;
+        float[] uv = CAPE_UV.get(n);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(t);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(0f, sneaking ? 0.05f : 0f, 0.14f);
+        GlStateManager.rotate(6f + speed * 28f + MathHelper.sin(time * 2f) * 2f, 1, 0, 0);
+        Tessellator tess = Tessellator.getInstance();
+        WorldRenderer wr = tess.getWorldRenderer();
+        wr.begin(7, DefaultVertexFormats.POSITION_TEX);
+        wr.pos(0.3125, 1.0, 0).tex(uv[0], uv[3]).endVertex();
+        wr.pos(-0.3125, 1.0, 0).tex(uv[2], uv[3]).endVertex();
+        wr.pos(-0.3125, 0.0, 0).tex(uv[2], uv[1]).endVertex();
+        wr.pos(0.3125, 0.0, 0).tex(uv[0], uv[1]).endVertex();
+        tess.draw();
+        GlStateManager.popMatrix();
+    }
+
+    // ---------------------------------------------------------------- rendering
+
+    /** Draws all enabled cosmetics on a player. x, y, z are the player's feet relative to the camera. */
     public static void render(EntityPlayer p, double x, double y, double z, float pt) {
-        if (Config.data.cosmetics.isEmpty()) return;
+        if (Config.data.cosmetics.isEmpty() && (Config.data.cape == null || Config.data.cape.isEmpty())) return;
         float time = (System.currentTimeMillis() % 100000L) / 1000f;
         float yawOff = lerp(p.prevRenderYawOffset, p.renderYawOffset, pt);
         float headYaw = MathHelper.wrapAngleTo180_float(lerp(p.prevRotationYawHead, p.rotationYawHead, pt) - yawOff);
@@ -113,17 +173,23 @@ public final class CosmeticManager {
         GlStateManager.rotate(180f - yawOff, 0, 1, 0);
         GlStateManager.scale(-1f, -1f, 1f);
         GlStateManager.translate(0f, -1.5078125f, 0f);
+        renderModelSpace(time, headYaw, pitch, speed, p.isSneaking());
+        GlStateManager.popMatrix();
+    }
 
+    /** Draws cosmetics in player model space (origin = neck, y down). Also used by the Locker dummy. */
+    public static void renderModelSpace(float time, float headYaw, float pitch, float speed, boolean sneaking) {
         GlStateManager.disableLighting();
         GlStateManager.disableCull();
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         GlStateManager.color(1f, 1f, 1f, 1f);
 
+        cape(time, speed, sneaking);
         if (enabled("wings")) wings(time);
 
         GlStateManager.pushMatrix();
-        if (p.isSneaking()) GlStateManager.translate(0f, 0.0625f, 0f);
+        if (sneaking) GlStateManager.translate(0f, 0.0625f, 0f);
         GlStateManager.rotate(headYaw, 0, 1, 0);
         GlStateManager.rotate(pitch, 1, 0, 0);
         if (enabled("bandana")) bandana(time, speed);
@@ -135,15 +201,18 @@ public final class CosmeticManager {
         GlStateManager.enableLighting();
         GlStateManager.disableBlend();
         GlStateManager.color(1f, 1f, 1f, 1f);
-        GlStateManager.popMatrix();
     }
 
     private static void bandana(float time, float speed) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(bandanaTex);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         Tessellator t = Tessellator.getInstance();
         WorldRenderer wr = t.getWorldRenderer();
-        float h = 0.265f, y1 = -0.41f, y2 = -0.30f;
-        float phase = time * 0.35f; // scrolling pattern = the animation
+        float h = 0.30f, y1 = -0.43f, y2 = -0.31f; // outside the 0.28 hat layer
+        float phase = (time * 0.35f) % 1f; // scrolling pattern = the animation
         float[][] corners = {{-h, -h}, {h, -h}, {h, h}, {-h, h}}; // x,z going around the head
         wr.begin(7, DefaultVertexFormats.POSITION_TEX);
         for (int i = 0; i < 4; i++) {
@@ -175,8 +244,8 @@ public final class CosmeticManager {
     private static float[] tail(int side, float s, float time, float speed) {
         float wave = MathHelper.sin(time * 5f - s * 6f);
         float x = side * 0.07f + wave * 0.05f * s + side * s * 0.03f;
-        float y = -0.355f + s * (0.50f - speed * 0.12f) + MathHelper.cos(time * 4f - s * 5f) * 0.015f * s;
-        float z = 0.265f + s * 0.10f + s * s * speed * 0.22f;
+        float y = -0.37f + s * (0.50f - speed * 0.12f) + MathHelper.cos(time * 4f - s * 5f) * 0.015f * s;
+        float z = 0.30f + s * 0.10f + s * s * speed * 0.22f;
         return new float[]{x, y, z};
     }
 

@@ -10,6 +10,12 @@ import dev.ranul.client.module.ModuleManager;
 import dev.ranul.client.module.modules.CpsModule;
 import dev.ranul.client.module.modules.ZoomModule;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.AbstractClientPlayer;
+import net.minecraft.client.model.ModelPlayer;
+import net.minecraft.client.renderer.entity.RenderPlayer;
+import net.minecraft.client.renderer.entity.RendererLivingEntity;
+import net.minecraftforge.fml.relauncher.ReflectionHelper;
+import dev.ranul.client.emote.EmoteModel;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -28,6 +34,12 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 public class ClientEvents {
     private final Minecraft mc = Minecraft.getMinecraft();
     private boolean emotePushed;
+    private ModelPlayer swappedOut;
+    private EmoteModel emoteDefault, emoteSlim;
+
+    private void setModel(RenderPlayer r, Object model) {
+        ReflectionHelper.setPrivateValue(RendererLivingEntity.class, r, model, "mainModel", "field_77045_g");
+    }
 
     @SubscribeEvent
     public void onGuiOpen(GuiOpenEvent e) {
@@ -97,11 +109,18 @@ public class ClientEvents {
         GlStateManager.pushMatrix();
         emotePushed = true;
         EmoteManager.apply(e.entityPlayer, f[0], f[1], f[2], e.partialRenderTick);
+        if (EmoteManager.isPose(EmoteManager.current()) && e.entityPlayer instanceof AbstractClientPlayer) {
+            boolean slim = "slim".equals(((AbstractClientPlayer) e.entityPlayer).getSkinType());
+            if (emoteDefault == null) { emoteDefault = new EmoteModel(false); emoteSlim = new EmoteModel(true); }
+            swappedOut = e.renderer.getMainModel();
+            setModel(e.renderer, slim ? emoteSlim : emoteDefault);
+        }
     }
 
     @SubscribeEvent
     public void onPlayerPost(RenderPlayerEvent.Post e) {
         EntityPlayer p = e.entityPlayer;
+        if (swappedOut != null) { setModel(e.renderer, swappedOut); swappedOut = null; }
         if (!isWorldRender(p) && !emotePushed) return;
         double[] f = feet(p, e.partialRenderTick);
         if (isWorldRender(p)) CosmeticManager.render(p, f[0], f[1], f[2], e.partialRenderTick);

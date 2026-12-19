@@ -14,3 +14,6 @@ OptiFine is not bundled (it is not redistributable) but runs next to this mod.
 
 ## Build
 `gradle build` with JDK 8 and Gradle 7.6. The jar lands in `build/libs/`. GitHub Actions builds it on every push; push a `v*` tag to publish a release.
+
+## Custom capes
+Drop cape PNGs (OptiFine 22x17 or vanilla 64x32 layout) into `.minecraft/ranul/capes/`, then pick one in the Locker > Capes tab.

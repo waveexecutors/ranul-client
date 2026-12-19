@@ -188,8 +188,10 @@ public final class CosmeticManager {
             if (img != null) {
                 int w = img.getWidth(), h = img.getHeight();
                 // outer face of the cape: 22x17 (OptiFine) layout or the 64x32 vanilla layout
-                float[] uv = (w * 17 == h * 22) ? new float[]{1f / 22, 1f / 17, 11f / 22, 1f}
-                        : new float[]{1f / 64, 1f / 32, 11f / 64, 17f / 32};
+                float[] uv;
+                if (name.startsWith("res:") && w * 17 == h * 22) uv = new float[]{16f / 352f, 0f, 186f / 352f, 1f}; // bundled atlas
+                else if (w * 17 == h * 22) uv = new float[]{1f / 22, 1f / 17, 11f / 22, 1f};   // OptiFine 22x17
+                else uv = new float[]{1f / 64, 1f / 32, 11f / 64, 17f / 32};                      // vanilla 64x32
                 loc = Minecraft.getMinecraft().getTextureManager()
                         .getDynamicTextureLocation("ranul_cape_" + Math.abs(name.hashCode()), new DynamicTexture(img));
                 CAPE_UV.put(name, uv);
@@ -209,7 +211,7 @@ public final class CosmeticManager {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         GlStateManager.pushMatrix();
-        GlStateManager.translate(0f, sneaking ? 0.05f : 0f, 0.14f);
+        GlStateManager.translate(0f, sneaking ? 0.05f : 0.015f, 0.135f);
         GlStateManager.rotate(6f + speed * 28f + MathHelper.sin(time * 2f) * 2f, 1, 0, 0);
         Tessellator tess = Tessellator.getInstance();
         WorldRenderer wr = tess.getWorldRenderer();
@@ -322,31 +324,50 @@ public final class CosmeticManager {
         endState();
     }
 
-    private static void bandanaSkin(ResourceLocation tex) {
+    private static void bandanaSkin(ResourceLocation tex, float time, float speed) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(tex);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         Tessellator t = Tessellator.getInstance();
         WorldRenderer wr = t.getWorldRenderer();
-        float h = 0.30f, y1 = -0.44f, y2 = -0.30f;
+        float h = 0.29f, y1 = -0.45f, y2 = -0.295f; // hugs the 0.28 hat layer
         float[][] corners = {{-h, -h}, {h, -h}, {h, h}, {-h, h}};
+        // sides: front, right, back, left -> cell rows 0, 1, 2, 1 of the left column
+        int[] rowOf = {0, 1, 2, 1};
         wr.begin(7, DefaultVertexFormats.POSITION_TEX);
-        for (int i = 0; i < 4; i++) { // one texture row per side of the head
+        for (int i = 0; i < 4; i++) {
             float[] a = corners[i], b = corners[(i + 1) % 4];
-            float v0 = i * 0.25f, v1 = v0 + 0.25f;
-            wr.pos(a[0], y1, a[1]).tex(0, v0).endVertex();
-            wr.pos(b[0], y1, b[1]).tex(1, v0).endVertex();
-            wr.pos(b[0], y2, b[1]).tex(1, v1).endVertex();
-            wr.pos(a[0], y2, a[1]).tex(0, v1).endVertex();
+            float v0 = rowOf[i] * 0.25f, v1 = v0 + 0.25f;
+            float ua = i == 3 ? 0.5f : 0f, ub = i == 3 ? 0f : 0.5f;
+            wr.pos(a[0], y1, a[1]).tex(ua, v0).endVertex();
+            wr.pos(b[0], y1, b[1]).tex(ub, v0).endVertex();
+            wr.pos(b[0], y2, b[1]).tex(ub, v1).endVertex();
+            wr.pos(a[0], y2, a[1]).tex(ua, v1).endVertex();
         }
         t.draw();
+        // two tails from the bottom row: left cell for the left tail, right cell for the right one
+        int n = 10;
+        for (int side = -1; side <= 1; side += 2) {
+            float uBase = side < 0 ? 0f : 0.5f;
+            wr.begin(7, DefaultVertexFormats.POSITION_TEX);
+            for (int i = 0; i < n; i++) {
+                float s0 = i / (float) n, s1 = (i + 1) / (float) n;
+                float[] p0 = tail(side, s0, time, speed), p1 = tail(side, s1, time, speed);
+                float hw = 0.055f;
+                wr.pos(p0[0] - hw, p0[1], p0[2]).tex(uBase + s0 * 0.5f, 0.875f).endVertex();
+                wr.pos(p0[0] + hw, p0[1], p0[2]).tex(uBase + s0 * 0.5f, 1.0f).endVertex();
+                wr.pos(p1[0] + hw, p1[1], p1[2]).tex(uBase + s1 * 0.5f, 1.0f).endVertex();
+                wr.pos(p1[0] - hw, p1[1], p1[2]).tex(uBase + s1 * 0.5f, 0.875f).endVertex();
+            }
+            t.draw();
+        }
     }
 
     private static void bandana(float time, float speed) {
         String skin = Config.data.bandana;
         if (skin != null && !skin.isEmpty()) {
             ResourceLocation tex = bandanaTexture(skin);
-            if (tex != null) { bandanaSkin(tex); return; }
+            if (tex != null) { bandanaSkin(tex, time, speed); return; }
         }
         Minecraft.getMinecraft().getTextureManager().bindTexture(bandanaTex);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
@@ -355,7 +376,7 @@ public final class CosmeticManager {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         Tessellator t = Tessellator.getInstance();
         WorldRenderer wr = t.getWorldRenderer();
-        float h = 0.30f, y1 = -0.43f, y2 = -0.31f; // outside the 0.28 hat layer
+        float h = 0.29f, y1 = -0.44f, y2 = -0.30f; // just outside the 0.28 hat layer
         float phase = (time * 0.35f) % 1f; // scrolling pattern = the animation
         float[][] corners = {{-h, -h}, {h, -h}, {h, h}, {-h, h}}; // x,z going around the head
         wr.begin(7, DefaultVertexFormats.POSITION_TEX);
@@ -389,7 +410,7 @@ public final class CosmeticManager {
         float wave = MathHelper.sin(time * 5f - s * 6f);
         float x = side * 0.07f + wave * 0.05f * s + side * s * 0.03f;
         float y = -0.37f + s * (0.50f - speed * 0.12f) + MathHelper.cos(time * 4f - s * 5f) * 0.015f * s;
-        float z = 0.30f + s * 0.10f + s * s * speed * 0.22f;
+        float z = 0.29f + s * 0.10f + s * s * speed * 0.22f;
         return new float[]{x, y, z};
     }
 

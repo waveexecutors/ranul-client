@@ -107,7 +107,7 @@ public class ModsGui extends RanulScreen {
             Draw.roundOutline(x, y, cw, CARD_H, 5, 0xFF2C2C33, 1f);
             Draw.circle(x + cw / 2f, y + 15, 10, 0xFF2A2A31);
             Draw.centered(m.name.substring(0, 1), x + cw / 2f, y + 11, 0xFFF0F0F0);
-            Draw.centered(mc.fontRendererObj.trimStringToWidth(m.name, (int) cw - 6), x + cw / 2f, y + 29, 0xFFD0D0D8);
+            Draw.centered(dev.ranul.client.gui.Fonts.trim(m.name, (int) cw - 6), x + cw / 2f, y + 29, 0xFFD0D0D8);
             float ow = cw - 6 - 15 - 2;
             boolean hasOpt = m instanceof SpoofFpsModule;
             Draw.flat(x + 3, y + 42, ow, 13, hasOpt && inside(mx, my, x + 3, y + 42, ow, 13) ? 0xFF3A3A42 : 0xFF2A2A30);

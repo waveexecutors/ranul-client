@@ -5,6 +5,7 @@ import dev.ranul.client.RanulClient;
 import dev.ranul.client.emote.EmoteManager;
 import dev.ranul.client.emote.Emotes;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.renderer.GlStateManager;
 
 import java.io.IOException;
 
@@ -12,7 +13,16 @@ import java.io.IOException;
 public class EmoteWheelGui extends RanulScreen {
     private static final float R_IN = 46, R_OUT = 138;
 
+    private final long opened = System.currentTimeMillis();
+    private final float[] hoverAnim = new float[8];
+
     public EmoteWheelGui(GuiScreen parent) { super(parent); }
+
+    private static int mix(int a, int b, float t) {
+        int out = 0;
+        for (int sh = 24; sh >= 0; sh -= 8) out |= ((int) (((a >>> sh) & 255) * (1 - t) + ((b >>> sh) & 255) * t) & 255) << sh;
+        return out;
+    }
 
     @Override protected boolean opaque() { return false; }
 
@@ -40,14 +50,23 @@ public class EmoteWheelGui extends RanulScreen {
             return;
         }
         int hov = hovered(mx, my);
+        float p = Math.min(1f, (System.currentTimeMillis() - opened) / 320f);
+        float ease = 1f - (float) Math.pow(1f - p, 3);
+        float pop = ease + (float) Math.sin(p * Math.PI) * 0.07f; // slight overshoot
+        for (int i = 0; i < 8; i++) hoverAnim[i] += ((i == hov ? 1f : 0f) - hoverAnim[i]) * 0.28f;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(cx, cy, 0f);
+        GlStateManager.scale(pop, pop, 1f);
+        GlStateManager.rotate((1f - ease) * -35f, 0f, 0f, 1f);
+        GlStateManager.translate(-cx, -cy, 0f);
         Draw.circle(cx, cy, R_OUT + 14, 0x50000000);
         for (int i = 0; i < 8; i++) Draw.ringSector(cx, cy, R_OUT + 10, R_OUT + 11.5f, i * 45f, i * 45f + 45.5f, 0x70FFFFFF);
         for (int i = 0; i < 8; i++) {
             float a0 = i * 45f - 90f - 22.5f + 1.2f, a1 = i * 45f - 90f + 22.5f - 1.2f;
-            boolean on = i == hov;
-            float grow = on ? 6 : 0;
-            Draw.ringSector(cx, cy, R_IN, R_OUT + grow, a0, a1, on ? 0x80FF14D2 : 0x38FFFFFF);
-            Draw.ringSector(cx, cy, R_OUT + grow - 1.5f, R_OUT + grow, a0, a1, on ? 0xFFFFFFFF : 0x60FFFFFF);
+            float k = hoverAnim[i];
+            float grow = 7f * k;
+            Draw.ringSector(cx, cy, R_IN, R_OUT + grow, a0, a1, mix(0x38FFFFFF, 0x80FF14D2, k));
+            Draw.ringSector(cx, cy, R_OUT + grow - 1.5f, R_OUT + grow, a0, a1, mix(0x60FFFFFF, 0xFFFFFFFF, k));
         }
         Draw.circle(cx, cy, R_IN - 2, 0xF0121216);
         for (int i = 0; i < 8; i++) Draw.ringSector(cx, cy, R_IN - 3, R_IN - 1.5f, i * 45f, i * 45f + 45.5f, 0x90FFFFFF);
@@ -58,7 +77,7 @@ public class EmoteWheelGui extends RanulScreen {
             float lr = (R_IN + R_OUT) / 2f;
             float sx = (float) (cx + Math.cos(mid) * lr), sy = (float) (cy + Math.sin(mid) * lr);
             boolean on = i == hov;
-            float scale = on ? 40f : 33f;
+            float scale = 33f + 8f * hoverAnim[i];
             Dummy.render(sx, sy + scale * 0.94f, scale, slot(i), on, true);
         }
 
@@ -75,6 +94,7 @@ public class EmoteWheelGui extends RanulScreen {
             Draw.smiley(cx, cy - 8, 9, 0xFFFFFFFF);
             Draw.centered("Emotes", cx, cy + 8, 0xFFB0A0D0);
         }
+        GlStateManager.popMatrix();
         Draw.centered("Pick which emotes go on the wheel in the Locker > Emotes tab.  Sneak to stop an emote.",
                 cx, height - 16, 0xFF9080B0);
     }

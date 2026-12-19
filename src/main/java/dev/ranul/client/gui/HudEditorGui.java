@@ -59,7 +59,7 @@ public class HudEditorGui extends RanulScreen {
         }
         if (hover != null) {
             String tip = hover.name + "  " + Math.round(hover.scale * 100) + "%";
-            Draw.glass(mx + 8, my + 8, mc.fontRendererObj.getStringWidth(tip) + 10, 16, 5, 0f, 0);
+            Draw.glass(mx + 8, my + 8, dev.ranul.client.gui.Fonts.width(tip) + 10, 16, 5, 0f, 0);
             Draw.text(tip, mx + 13, my + 12, 0xFFFFFFFF);
         }
         drawButtons(mx, my);

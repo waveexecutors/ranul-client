@@ -48,7 +48,7 @@ public abstract class Module {
     /** Draws a glass box with the given lines, and records the module size. */
     protected void textBox(String... lines) {
         int width = 0;
-        for (String l : lines) width = Math.max(width, mc.fontRendererObj.getStringWidth(l));
+        for (String l : lines) width = Math.max(width, dev.ranul.client.gui.Fonts.width(l));
         w = width + 10;
         h = lines.length * 10 + 4;
         Draw.roundRect(0, 0, w, h, 4, 0x78000000);

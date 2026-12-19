@@ -17,7 +17,7 @@ public final class Draw {
     public static final ResourceLocation BG = new ResourceLocation("ranul", "textures/gui/background.png");
     public static final int ACCENT = 0xFF14D2;
 
-    private static final int SEG = 8;
+    private static final int SEG = 24;
 
     private Draw() {}
 
@@ -93,7 +93,7 @@ public final class Draw {
         color(c);
         r = Math.max(0f, Math.min(r, Math.min(w, h) / 2f));
         GL11.glBegin(GL11.GL_QUADS);
-        int n = 6;
+        int n = Math.max(8, Math.min(64, (int) (r * 5f)));
         for (int i = 0; i < n; i++) {
             float y0 = r * i / n, y1 = r * (i + 1) / n, mid = r * (i + 0.5f) / n;
             float inset = r - (float) Math.sqrt(Math.max(0f, r * r - (r - mid) * (r - mid)));
@@ -281,24 +281,22 @@ public final class Draw {
     }
 
     public static void text(String s, float x, float y, int c) {
-        Minecraft.getMinecraft().fontRendererObj.drawStringWithShadow(s, x, y, (c >>> 24) == 0 ? (c | 0xFF000000) : c);
+        Fonts.draw(s, x, y, c, true);
     }
 
     public static void centered(String s, float cx, float y, int c) {
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
-        fr.drawStringWithShadow(s, cx - fr.getStringWidth(s) / 2f, y, c | 0xFF000000);
+        Fonts.draw(s, cx - Fonts.width(s) / 2f, y, c | 0xFF000000, true);
     }
 
     /** Upper-case, letter-spaced text like Lunar's buttons. */
     public static void spaced(String s, float cx, float y, int c) {
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
         s = s.toUpperCase();
         float w = -1;
-        for (char ch : s.toCharArray()) w += fr.getCharWidth(ch) + 1;
+        for (char ch : s.toCharArray()) w += Fonts.charWidth(ch) + 0.8f;
         float x = cx - w / 2f;
         for (char ch : s.toCharArray()) {
-            fr.drawStringWithShadow(String.valueOf(ch), x, y, c | 0xFF000000);
-            x += fr.getCharWidth(ch) + 1;
+            Fonts.draw(String.valueOf(ch), x, y, c | 0xFF000000, true);
+            x += Fonts.charWidth(ch) + 0.8f;
         }
     }
 

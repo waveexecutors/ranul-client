@@ -45,7 +45,7 @@ public class CosmeticsGui extends RanulScreen {
     private float areaTop() { return py + 36; }
     private float areaBottom() { return py + ph - 22; }
 
-    private String trim(String s, float w) { return mc.fontRendererObj.trimStringToWidth(s, (int) w); }
+    private String trim(String s, float w) { return dev.ranul.client.gui.Fonts.trim(s, (int) w); }
 
     @Override
     public void drawScreen(int mx, int my, float pt) {
@@ -76,7 +76,7 @@ public class CosmeticsGui extends RanulScreen {
         Draw.rect(x + 14, y + h - 24, DW - 28, 1, 0xFF2C2C33);
         if (Config.data.nametag) {
             String name = mc.getSession().getUsername();
-            float total = 14 + mc.fontRendererObj.getStringWidth(name), tx = x + DW / 2f - total / 2f;
+            float total = 14 + dev.ranul.client.gui.Fonts.width(name), tx = x + DW / 2f - total / 2f;
             Draw.roundRect(tx - 4, y + 6, total + 8, 14, 3, 0xA0000000);
             Draw.image(Draw.LOGO, tx, y + 7, 11, 11, 0xFF000000 | Config.data.nametagColor);
             Draw.text(name, tx + 14, y + 10, 0xFFFFFFFF);

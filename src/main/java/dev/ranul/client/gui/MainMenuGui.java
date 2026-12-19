@@ -55,7 +55,7 @@ public class MainMenuGui extends RanulScreen {
         Draw.text(mc.getSession().getUsername(), 28, 12, 0xFFCCCCCC);
         Draw.text("ranuL Client 1.8.9 (" + RanulClient.VERSION + ")", 6, height - 12, 0xFF8A8A94);
         String c = "Not affiliated with Mojang or Microsoft.";
-        Draw.text(c, width - 92 - mc.fontRendererObj.getStringWidth(c), height - 12, 0xFF6A6A74);
+        Draw.text(c, width - 92 - dev.ranul.client.gui.Fonts.width(c), height - 12, 0xFF6A6A74);
     }
 
     @Override

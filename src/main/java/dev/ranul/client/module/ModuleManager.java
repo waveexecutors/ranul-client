@@ -28,6 +28,12 @@ public final class ModuleManager {
         add(new ZoomModule());
         add(new FullbrightModule());
         add(new FpsBoostModule());
+        add(new SpoofFpsModule());
+        add(new MemoryModule());
+        add(new ComboModule());
+        add(new ItemCounterModule());
+        add(new DayCounterModule());
+        add(new ToggleSneakModule());
 
         for (Module m : MODULES) {
             Config.ModData d = Config.data.modules.get(m.name);

@@ -56,7 +56,7 @@ public class ModsGui extends RanulScreen {
         Draw.rect(0, 0, width, TOP - 8, 0xE00A0614);
         Draw.rect(0, height - 40, width, 40, 0xE00A0614);
         Draw.centeredScaled("Mods", width / 2f, 12, 1.8f, 0xFFFFFFFF);
-        Draw.centered("Click a card to toggle it. Move and resize HUD mods from the Right Shift menu.",
+        Draw.centered("Click a card to toggle it (right-click Spoof FPS for its range). Move and resize HUD mods from the Right Shift menu.",
                 width / 2f, 31, 0xFFB0A0D0);
         drawButtons(mx, my);
     }
@@ -64,11 +64,15 @@ public class ModsGui extends RanulScreen {
     @Override
     protected void mouseClicked(int mx, int my, int button) throws IOException {
         for (Btn b : btns) if (b.click(mx, my, button)) return;
-        if (button != 0 || my < TOP - 6 || my > height - 40) return;
+        if ((button != 0 && button != 1) || my < TOP - 6 || my > height - 40) return;
         List<Module> all = ModuleManager.all();
         for (int i = 0; i < all.size(); i++) {
             float x = cardX(i), y = cardY(i);
             if (mx >= x && mx <= x + CARD_W && my >= y && my <= y + CARD_H) {
+                if (button == 1 && all.get(i) instanceof dev.ranul.client.module.modules.SpoofFpsModule) {
+                    mc.displayGuiScreen(new SpoofFpsGui(this));
+                    return;
+                }
                 all.get(i).toggle();
                 ModuleManager.saveAll();
                 return;

@@ -15,6 +15,8 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import dev.ranul.client.module.modules.ComboModule;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
@@ -44,6 +46,12 @@ public class ClientEvents {
         if (mc.currentScreen != null || mc.thePlayer == null) return;
         if (RanulClient.OPEN_MENU.isPressed()) mc.displayGuiScreen(new HudEditorGui());
         if (RanulClient.EMOTES.isPressed()) mc.displayGuiScreen(new EmoteWheelGui(null));
+    }
+
+    @SubscribeEvent
+    public void onAttack(AttackEntityEvent e) {
+        ComboModule c = ModuleManager.get(ComboModule.class);
+        if (c != null && e.entityPlayer == mc.thePlayer) c.hit();
     }
 
     @SubscribeEvent

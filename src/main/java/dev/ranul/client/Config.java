@@ -24,6 +24,7 @@ public final class Config {
         public boolean nametag = true;
         public boolean ownNametag = true;
         public int nametagColor = 0xFF14D2;
+        public int spoofMin = 100, spoofMax = 100000;
         public Set<String> cosmetics = new LinkedHashSet<String>();
     }
 

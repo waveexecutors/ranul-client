@@ -21,15 +21,39 @@ public class EmoteModel extends ModelPlayer {
     public EmoteModel(boolean slim) { super(0f, slim); }
 
     @Override
+    public void render(Entity entity, float a, float b, float c, float d, float e, float f) {
+        if (entity != null) {
+            super.render(entity, a, b, c, d, e, f);
+            return;
+        }
+        // Locker dummy has no entity: vanilla render() calls entity.isSneaking(), so draw parts by hand
+        setRotationAngles(a, b, c, d, e, f, null);
+        net.minecraft.client.renderer.GlStateManager.pushMatrix();
+        bipedHead.render(f);
+        bipedBody.render(f);
+        bipedRightArm.render(f);
+        bipedLeftArm.render(f);
+        bipedRightLeg.render(f);
+        bipedLeftLeg.render(f);
+        bipedHeadwear.render(f);
+        bipedLeftLegwear.render(f);
+        bipedRightLegwear.render(f);
+        bipedLeftArmwear.render(f);
+        bipedRightArmwear.render(f);
+        bipedBodyWear.render(f);
+        net.minecraft.client.renderer.GlStateManager.popMatrix();
+    }
+
+    @Override
     public void setRotationAngles(float a, float b, float c, float d, float e, float f, Entity entity) {
         if (entity != null) {
             super.setRotationAngles(a, b, c, d, e, f, entity);
         } else { // Locker dummy has no entity: idle pose by hand
             ModelRendererReset.reset(this);
-            bipedRightArm.rotateAngleZ = (float) Math.cos(e * 0.09f) * 0.05f + 0.05f;
-            bipedLeftArm.rotateAngleZ = -((float) Math.cos(e * 0.09f) * 0.05f + 0.05f);
-            bipedRightArm.rotateAngleX = (float) Math.sin(e * 0.067f) * 0.05f;
-            bipedLeftArm.rotateAngleX = -(float) Math.sin(e * 0.067f) * 0.05f;
+            bipedRightArm.rotateAngleZ = (float) Math.cos(c * 0.09f) * 0.05f + 0.05f;
+            bipedLeftArm.rotateAngleZ = -((float) Math.cos(c * 0.09f) * 0.05f + 0.05f);
+            bipedRightArm.rotateAngleX = (float) Math.sin(c * 0.067f) * 0.05f;
+            bipedLeftArm.rotateAngleX = -(float) Math.sin(c * 0.067f) * 0.05f;
         }
         if (forced >= 0) {
             EmoteManager.pose(this, forced, forcedTime);

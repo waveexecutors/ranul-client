@@ -1,0 +1,11 @@
+[
+  {
+    "modid": "ranul",
+    "name": "ranuL Client",
+    "description": "A free, open Lunar-style client for Forge 1.8.9: HUD modules, emotes, cosmetics and the free ranuL+ nametag.",
+    "version": "1.0.0",
+    "mcversion": "1.8.9",
+    "authorList": ["ranuL Team"],
+    "logoFile": "assets/ranul/textures/gui/logo.png"
+  }
+]

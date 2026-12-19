@@ -1,0 +1,31 @@
+{
+  "name": "ranul-client",
+  "productName": "ranuL Client",
+  "version": "0.1.0",
+  "description": "ranuL Client - an open-source Minecraft client launcher with emotes and a free ranuL+ tier.",
+  "main": "src/main/main.js",
+  "author": "ranuL",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "dependencies": {
+    "minecraft-launcher-core": "^3.18.2",
+    "msmc": "^5.0.5"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "gg.ranul.client",
+    "productName": "ranuL Client",
+    "icon": "assets/icon.png",
+    "files": ["src/**/*", "assets/**/*", "package.json"],
+    "extraResources": [{ "from": "mods-dist", "to": "mods", "filter": ["*.jar"] }],
+    "win": { "target": ["nsis", "portable"] },
+    "linux": { "target": ["AppImage", "deb"], "category": "Game" },
+    "mac": { "target": ["dmg"], "category": "public.app-category.games" }
+  }
+}

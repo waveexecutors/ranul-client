@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ranuL Client</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data: https://mc-heads.net; script-src 'self'">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <div class="stars" aria-hidden="true"></div>
+
+  <header class="titlebar">
+    <div class="brand"><img src="../../assets/logo.png" alt=""><span>ranuL <b>Client</b></span></div>
+    <div class="drag"></div>
+    <button class="wbtn" id="w-min" aria-label="Minimize">&#8211;</button>
+    <button class="wbtn close" id="w-close" aria-label="Close">&#10005;</button>
+  </header>
+
+  <div class="shell">
+    <nav class="rail glass" id="nav">
+      <button data-go="play" class="active"><i class="ic i-play"></i><span>Play</span></button>
+      <button data-go="accounts"><i class="ic i-user"></i><span>Accounts</span></button>
+      <button data-go="plus"><i class="ic i-star"></i><span>ranuL+</span></button>
+      <button data-go="mods"><i class="ic i-grid"></i><span>Mods</span></button>
+      <button data-go="settings"><i class="ic i-gear"></i><span>Settings</span></button>
+      <div class="grow"></div>
+      <div class="ver">v0.1.0</div>
+    </nav>
+
+    <main id="main"></main>
+  </div>
+  <div id="toast" class="toast glass" hidden></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

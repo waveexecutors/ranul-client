@@ -1,0 +1,240 @@
+package dev.ranul.client.cosmetic;
+
+import dev.ranul.client.Config;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.ResourceLocation;
+import org.lwjgl.opengl.GL11;
+
+import java.awt.Color;
+import java.awt.GradientPaint;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.Path2D;
+import java.awt.image.BufferedImage;
+
+/**
+ * Original ranuL cosmetics. All textures are generated in code, so the client ships no third-party art.
+ * Cosmetics are rendered locally on your own player.
+ */
+public final class CosmeticManager {
+    public static final String[] IDS = {"bandana", "halo", "moon", "wings"};
+    public static final String[] NAMES = {"Animated Bandana", "Halo", "Orbiting Moon", "Feather Wings"};
+
+    private static ResourceLocation bandanaTex, moonTex, wingTex;
+
+    public static void init() {
+        Minecraft mc = Minecraft.getMinecraft();
+        bandanaTex = mc.getTextureManager().getDynamicTextureLocation("ranul_bandana", new DynamicTexture(makeBandana()));
+        moonTex = mc.getTextureManager().getDynamicTextureLocation("ranul_moon", new DynamicTexture(makeMoon()));
+        wingTex = mc.getTextureManager().getDynamicTextureLocation("ranul_wing", new DynamicTexture(makeWing()));
+    }
+
+    public static boolean enabled(String id) { return Config.data.cosmetics.contains(id); }
+
+    public static void toggle(String id) {
+        if (!Config.data.cosmetics.remove(id)) Config.data.cosmetics.add(id);
+        Config.save();
+    }
+
+    // ---------------------------------------------------------------- textures
+
+    private static BufferedImage makeBandana() {
+        BufferedImage img = new BufferedImage(128, 32, BufferedImage.TYPE_INT_ARGB);
+        for (int x = 0; x < 128; x++) {
+            for (int y = 0; y < 32; y++) {
+                float k = 0.5f + 0.5f * MathHelper.sin(x / 128f * (float) Math.PI * 4f);
+                int r = (int) (255 * (1 - k) + 120 * k), g = (int) (20 * (1 - k) + 40 * k), b = (int) (200 * (1 - k) + 255 * k);
+                if (((x + y) % 16) < 3) { r = (r + 255) / 2; g = (g + 255) / 2; b = (b + 255) / 2; }
+                if (y < 2 || y > 29) { r = 255; g = 255; b = 255; }
+                if ((x * 7 + y * 13) % 53 == 0) { r = 255; g = 240; b = 255; }
+                img.setRGB(x, y, 0xFF000000 | (r << 16) | (g << 8) | b);
+            }
+        }
+        return img;
+    }
+
+    private static BufferedImage makeMoon() {
+        BufferedImage img = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setPaint(new GradientPaint(0, 0, new Color(255, 150, 230), 64, 64, new Color(255, 245, 190)));
+        g.fillOval(6, 6, 52, 52);
+        g.setComposite(java.awt.AlphaComposite.Clear);
+        g.fillOval(20, 2, 48, 52);
+        g.dispose();
+        return img;
+    }
+
+    private static BufferedImage makeWing() {
+        BufferedImage img = new BufferedImage(128, 96, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Path2D.Float wing = new Path2D.Float();
+        wing.moveTo(0, 60);
+        wing.curveTo(20, 30, 50, 6, 126, 2);
+        for (int i = 0; i < 5; i++) { // scalloped feather tips
+            float fx = 126 - i * 26, fy = 2 + i * 17;
+            wing.curveTo(fx + 4, fy + 8, fx - 10, fy + 24, fx - 22, fy + 12);
+        }
+        wing.curveTo(40, 76, 14, 80, 0, 60);
+        wing.closePath();
+        g.setPaint(new GradientPaint(0, 60, new Color(255, 255, 255, 235), 126, 20, new Color(255, 20, 210, 220)));
+        g.fill(wing);
+        g.setColor(new Color(255, 255, 255, 120));
+        g.setStroke(new java.awt.BasicStroke(1.5f));
+        for (int i = 0; i < 6; i++) g.drawLine(6, 60, 120, 6 + i * 14);
+        g.dispose();
+        return img;
+    }
+
+    // ---------------------------------------------------------------- rendering
+
+    private static float lerp(float a, float b, float t) { return a + (b - a) * t; }
+
+    /** Draws all enabled cosmetics. x, y, z are the player's feet relative to the camera. */
+    public static void render(EntityPlayer p, double x, double y, double z, float pt) {
+        if (Config.data.cosmetics.isEmpty()) return;
+        float time = (System.currentTimeMillis() % 100000L) / 1000f;
+        float yawOff = lerp(p.prevRenderYawOffset, p.renderYawOffset, pt);
+        float headYaw = MathHelper.wrapAngleTo180_float(lerp(p.prevRotationYawHead, p.rotationYawHead, pt) - yawOff);
+        float pitch = lerp(p.prevRotationPitch, p.rotationPitch, pt);
+        float speed = (float) Math.min(2.0, Math.sqrt(p.motionX * p.motionX + p.motionZ * p.motionZ) * 8.0);
+
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, z);
+        // enter the same model space the player renderer uses
+        GlStateManager.rotate(180f - yawOff, 0, 1, 0);
+        GlStateManager.scale(-1f, -1f, 1f);
+        GlStateManager.translate(0f, -1.5078125f, 0f);
+
+        GlStateManager.disableLighting();
+        GlStateManager.disableCull();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        GlStateManager.color(1f, 1f, 1f, 1f);
+
+        if (enabled("wings")) wings(time);
+
+        GlStateManager.pushMatrix();
+        if (p.isSneaking()) GlStateManager.translate(0f, 0.0625f, 0f);
+        GlStateManager.rotate(headYaw, 0, 1, 0);
+        GlStateManager.rotate(pitch, 1, 0, 0);
+        if (enabled("bandana")) bandana(time, speed);
+        if (enabled("moon")) moon(time);
+        if (enabled("halo")) halo(time);
+        GlStateManager.popMatrix();
+
+        GlStateManager.enableCull();
+        GlStateManager.enableLighting();
+        GlStateManager.disableBlend();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.popMatrix();
+    }
+
+    private static void bandana(float time, float speed) {
+        Minecraft.getMinecraft().getTextureManager().bindTexture(bandanaTex);
+        Tessellator t = Tessellator.getInstance();
+        WorldRenderer wr = t.getWorldRenderer();
+        float h = 0.265f, y1 = -0.41f, y2 = -0.30f;
+        float phase = time * 0.35f; // scrolling pattern = the animation
+        float[][] corners = {{-h, -h}, {h, -h}, {h, h}, {-h, h}}; // x,z going around the head
+        wr.begin(7, DefaultVertexFormats.POSITION_TEX);
+        for (int i = 0; i < 4; i++) {
+            float[] a = corners[i], b = corners[(i + 1) % 4];
+            float u0 = phase + i * 0.25f, u1 = u0 + 0.25f;
+            wr.pos(a[0], y1, a[1]).tex(u0, 0).endVertex();
+            wr.pos(b[0], y1, b[1]).tex(u1, 0).endVertex();
+            wr.pos(b[0], y2, b[1]).tex(u1, 1).endVertex();
+            wr.pos(a[0], y2, a[1]).tex(u0, 1).endVertex();
+        }
+        t.draw();
+        // two flowing tails off the back of the knot
+        int n = 10;
+        for (int side = -1; side <= 1; side += 2) {
+            wr.begin(7, DefaultVertexFormats.POSITION_TEX);
+            for (int i = 0; i < n; i++) {
+                float s0 = i / (float) n, s1 = (i + 1) / (float) n;
+                float[] p0 = tail(side, s0, time, speed), p1 = tail(side, s1, time, speed);
+                float hw = 0.05f * (1f - s0 * 0.35f), hw1 = 0.05f * (1f - s1 * 0.35f);
+                wr.pos(p0[0] - hw, p0[1], p0[2]).tex(phase + s0 * 0.5f, 0).endVertex();
+                wr.pos(p0[0] + hw, p0[1], p0[2]).tex(phase + s0 * 0.5f, 1).endVertex();
+                wr.pos(p1[0] + hw1, p1[1], p1[2]).tex(phase + s1 * 0.5f, 1).endVertex();
+                wr.pos(p1[0] - hw1, p1[1], p1[2]).tex(phase + s1 * 0.5f, 0).endVertex();
+            }
+            t.draw();
+        }
+    }
+
+    private static float[] tail(int side, float s, float time, float speed) {
+        float wave = MathHelper.sin(time * 5f - s * 6f);
+        float x = side * 0.07f + wave * 0.05f * s + side * s * 0.03f;
+        float y = -0.355f + s * (0.50f - speed * 0.12f) + MathHelper.cos(time * 4f - s * 5f) * 0.015f * s;
+        float z = 0.265f + s * 0.10f + s * s * speed * 0.22f;
+        return new float[]{x, y, z};
+    }
+
+    private static void halo(float time) {
+        GlStateManager.disableTexture2D();
+        GlStateManager.tryBlendFuncSeparate(770, 1, 1, 0); // additive glow
+        Tessellator t = Tessellator.getInstance();
+        WorldRenderer wr = t.getWorldRenderer();
+        float y = -0.78f + MathHelper.sin(time * 2f) * 0.02f;
+        int a = 170 + (int) (60 * MathHelper.sin(time * 3f));
+        wr.begin(7, DefaultVertexFormats.POSITION_COLOR);
+        int seg = 32;
+        for (int i = 0; i < seg; i++) {
+            double a0 = i * Math.PI * 2 / seg, a1 = (i + 1) * Math.PI * 2 / seg;
+            wr.pos(Math.cos(a0) * 0.20, y, Math.sin(a0) * 0.20).color(255, 215, 120, a).endVertex();
+            wr.pos(Math.cos(a0) * 0.27, y, Math.sin(a0) * 0.27).color(255, 60, 200, a).endVertex();
+            wr.pos(Math.cos(a1) * 0.27, y, Math.sin(a1) * 0.27).color(255, 60, 200, a).endVertex();
+            wr.pos(Math.cos(a1) * 0.20, y, Math.sin(a1) * 0.20).color(255, 215, 120, a).endVertex();
+        }
+        t.draw();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        GlStateManager.enableTexture2D();
+    }
+
+    private static void moon(float time) {
+        Minecraft.getMinecraft().getTextureManager().bindTexture(moonTex);
+        double ang = time * 0.9;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(Math.cos(ang) * 0.65, -0.62 + MathHelper.sin(time * 2f) * 0.04, Math.sin(ang) * 0.65);
+        GlStateManager.rotate(-(float) Math.toDegrees(ang) + 90f, 0, 1, 0);
+        quad(-0.14f, -0.14f, 0.14f, 0.14f, false);
+        GlStateManager.popMatrix();
+    }
+
+    private static void wings(float time) {
+        Minecraft.getMinecraft().getTextureManager().bindTexture(wingTex);
+        float flap = MathHelper.sin(time * 3f) * 18f;
+        for (int side = -1; side <= 1; side += 2) {
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(side * 0.07f, 0.12f, 0.17f);
+            GlStateManager.rotate(-side * (42f + flap), 0, 1, 0); // negative = swept back in model space
+            float w = 0.9f, h = 0.68f;
+            quad(side > 0 ? 0 : -w, -h * 0.62f, side > 0 ? w : 0, h * 0.38f, side < 0);
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private static void quad(float x0, float y0, float x1, float y1, boolean flipU) {
+        Tessellator t = Tessellator.getInstance();
+        WorldRenderer wr = t.getWorldRenderer();
+        float ua = flipU ? 1 : 0, ub = flipU ? 0 : 1;
+        wr.begin(7, DefaultVertexFormats.POSITION_TEX);
+        wr.pos(x0, y1, 0).tex(ua, 1).endVertex();
+        wr.pos(x1, y1, 0).tex(ub, 1).endVertex();
+        wr.pos(x1, y0, 0).tex(ub, 0).endVertex();
+        wr.pos(x0, y0, 0).tex(ua, 0).endVertex();
+        t.draw();
+    }
+
+    private CosmeticManager() {}
+}

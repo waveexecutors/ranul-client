@@ -12,6 +12,8 @@ public class EmoteWheelGui extends RanulScreen {
 
     public EmoteWheelGui(GuiScreen parent) { super(parent); }
 
+    @Override protected boolean opaque() { return false; }
+
     private int hovered(int mx, int my) {
         float dx = mx - width / 2f, dy = my - height / 2f;
         double dist = Math.sqrt(dx * dx + dy * dy);

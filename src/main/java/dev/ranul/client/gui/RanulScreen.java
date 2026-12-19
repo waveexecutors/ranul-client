@@ -24,11 +24,14 @@ public abstract class RanulScreen extends GuiScreen {
         return false;
     }
 
+    protected boolean opaque() { return true; }
+
     protected void backdrop(int mx, int my) {
         if (mc.theWorld == null) {
             Draw.background(width, height, mx, my);
         } else {
-            Draw.gradient(0, 0, width, height, 0xC00A0614, 0xDD14061E);
+            if (opaque()) Draw.gradient(0, 0, width, height, 0xFF0B0B10, 0xFF150F1F);
+            else Draw.gradient(0, 0, width, height, 0xC00A0614, 0xDD14061E);
         }
     }
 

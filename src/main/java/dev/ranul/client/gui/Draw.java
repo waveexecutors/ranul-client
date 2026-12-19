@@ -91,8 +91,25 @@ public final class Draw {
     public static void roundRect(float x, float y, float w, float h, float r, int c) {
         begin();
         color(c);
-        shape(x, y, w, h, r, GL11.GL_TRIANGLE_FAN);
+        r = Math.max(0f, Math.min(r, Math.min(w, h) / 2f));
+        GL11.glBegin(GL11.GL_QUADS);
+        int n = 6;
+        for (int i = 0; i < n; i++) {
+            float y0 = r * i / n, y1 = r * (i + 1) / n, mid = r * (i + 0.5f) / n;
+            float inset = r - (float) Math.sqrt(Math.max(0f, r * r - (r - mid) * (r - mid)));
+            quadv(x + inset, y + y0, x + w - inset, y + y1);
+            quadv(x + inset, y + h - y1, x + w - inset, y + h - y0);
+        }
+        if (h - 2 * r > 0) quadv(x, y + r, x + w, y + h - r);
+        GL11.glEnd();
         end();
+    }
+
+    private static void quadv(float x0, float y0, float x1, float y1) {
+        GL11.glVertex2f(x0, y1);
+        GL11.glVertex2f(x1, y1);
+        GL11.glVertex2f(x1, y0);
+        GL11.glVertex2f(x0, y0);
     }
 
     public static void roundOutline(float x, float y, float w, float h, float r, int c, float lw) {
@@ -122,12 +139,13 @@ public final class Draw {
     public static void sparkle(float cx, float cy, float size, int c) {
         begin();
         color(c);
-        GL11.glBegin(GL11.GL_TRIANGLE_FAN);
-        GL11.glVertex2f(cx, cy);
-        for (int i = 0; i <= 8; i++) {
-            double a = Math.toRadians(i * 45.0 - 90.0);
-            float rad = (i % 2 == 0) ? size : size * 0.28f;
-            GL11.glVertex2f((float) (cx + Math.cos(a) * rad), (float) (cy + Math.sin(a) * rad));
+        GL11.glBegin(GL11.GL_TRIANGLES);
+        for (int i = 0; i < 8; i++) {
+            double a0 = Math.toRadians(i * 45.0 - 90.0), a1 = Math.toRadians((i + 1) * 45.0 - 90.0);
+            float r0 = (i % 2 == 0) ? size : size * 0.28f, r1 = (i % 2 == 0) ? size * 0.28f : size;
+            GL11.glVertex2f(cx, cy);
+            GL11.glVertex2f((float) (cx + Math.cos(a0) * r0), (float) (cy + Math.sin(a0) * r0));
+            GL11.glVertex2f((float) (cx + Math.cos(a1) * r1), (float) (cy + Math.sin(a1) * r1));
         }
         GL11.glEnd();
         end();
@@ -186,10 +204,61 @@ public final class Draw {
     }
 
     /** Blurred night-sky menu background with a tiny mouse parallax and a dark vignette. */
+    private static final ResourceLocation[] PANO = new ResourceLocation[6];
+    static {
+        for (int i = 0; i < 6; i++) PANO[i] = new ResourceLocation("textures/gui/title/background/panorama_" + i + ".png");
+    }
+
+    /** Slowly rotating 3D panorama (vanilla cube map), softened and darkened. */
     public static void background(int w, int h, int mx, int my) {
-        float px = -(mx - w / 2f) / w * 14f, py = -(my - h / 2f) / h * 8f;
-        image(BG, -16 + px, -9 + py, w + 32, h + 18, 0xFFFFFFFF);
-        rect(0, 0, w, h, 0x59000000);
+        Minecraft mc = Minecraft.getMinecraft();
+        float t = (System.currentTimeMillis() % 1000000L) / 1000f;
+        Tessellator tess = Tessellator.getInstance();
+        WorldRenderer wr = tess.getWorldRenderer();
+        GlStateManager.matrixMode(5889);
+        GlStateManager.pushMatrix();
+        GlStateManager.loadIdentity();
+        org.lwjgl.util.glu.Project.gluPerspective(85f, (float) mc.displayWidth / (float) Math.max(1, mc.displayHeight), 0.05f, 10f);
+        GlStateManager.matrixMode(5888);
+        GlStateManager.pushMatrix();
+        GlStateManager.loadIdentity();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.rotate(180f, 1f, 0f, 0f);
+        GlStateManager.rotate(90f, 0f, 0f, 1f);
+        GlStateManager.disableCull();
+        GlStateManager.disableAlpha();
+        GlStateManager.depthMask(false);
+        GlStateManager.disableBlend();
+        GlStateManager.rotate((float) Math.sin(t / 4f) * 12f + 12f, 1f, 0f, 0f);
+        GlStateManager.rotate(-t * 4f, 0f, 1f, 0f);
+        for (int i = 0; i < 6; i++) {
+            GlStateManager.pushMatrix();
+            if (i == 1) GlStateManager.rotate(90f, 0f, 1f, 0f);
+            if (i == 2) GlStateManager.rotate(180f, 0f, 1f, 0f);
+            if (i == 3) GlStateManager.rotate(-90f, 0f, 1f, 0f);
+            if (i == 4) GlStateManager.rotate(90f, 1f, 0f, 0f);
+            if (i == 5) GlStateManager.rotate(-90f, 1f, 0f, 0f);
+            mc.getTextureManager().bindTexture(PANO[i]);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+            wr.begin(7, DefaultVertexFormats.POSITION_TEX);
+            wr.pos(-1, -1, 1).tex(0, 0).endVertex();
+            wr.pos(-1, 1, 1).tex(0, 1).endVertex();
+            wr.pos(1, 1, 1).tex(1, 1).endVertex();
+            wr.pos(1, -1, 1).tex(1, 0).endVertex();
+            tess.draw();
+            GlStateManager.popMatrix();
+        }
+        GlStateManager.matrixMode(5889);
+        GlStateManager.popMatrix();
+        GlStateManager.matrixMode(5888);
+        GlStateManager.popMatrix();
+        GlStateManager.depthMask(true);
+        GlStateManager.enableCull();
+        GlStateManager.enableAlpha();
+        GlStateManager.enableBlend();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        rect(0, 0, w, h, 0x70000000);
         gradient(0, 0, w, h, 0x00000000, 0xB0000000);
     }
 

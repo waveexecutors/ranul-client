@@ -15,6 +15,8 @@ public class HudEditorGui extends RanulScreen {
 
     public HudEditorGui() { super(null); }
 
+    @Override protected boolean opaque() { return false; }
+
     @Override
     public void initGui() {
         btns.clear();

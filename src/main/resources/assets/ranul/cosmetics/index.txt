@@ -1,0 +1,41 @@
+cape|cape_01_black_darkness.png|Black Darkness
+cape|cape_02_black_logo.png|Black Logo
+cape|cape_03_black_white_heart.png|Black White Heart
+cape|cape_04_boykisser_furry.png|Boykisser Furry
+cape|cape_05_cape_of.png|Cape Of
+cape|cape_06_cartoon_ben.png|Cartoon Ben
+cape|cape_07_cat_pet.png|Cat Pet
+cape|cape_08_funny_cursed.png|Funny Cursed
+cape|cape_09_glass_transparent.png|Glass Transparent
+cape|cape_10_gold_minecraft.png|Gold Minecraft
+cape|cape_11_hacks_cheating.png|Hacks Cheating
+cape|cape_12_human_face_screenshot.png|Human Face Screenshot
+cape|cape_13_labymod_labywolf.png|Labymod Labywolf
+cape|cape_14_lunar_client_lunarred.png|Lunar Client Lunarred
+cape|cape_15_lunar_lunar_client.png|Lunar Lunar Client
+cape|cape_16_minecraft_fox.png|Minecraft Fox
+cape|cape_17_moon_dark.png|Moon Dark
+cape|cape_18_of_classic_optifine.png|Of Classic Optifine
+cape|cape_19_optifine_application.png|Optifine Application
+cape|cape_20_optifine_black.png|Optifine Black
+cape|cape_21_optifine_kitten.png|Optifine Kitten
+cape|cape_22_optifine_of.png|Optifine Of
+cape|cape_23_pepe_green.png|Pepe Green
+cape|cape_24_person_human_face.png|Person Human Face
+cape|cape_25_pig_cartoon.png|Pig Cartoon
+cape|cape_26_rickroll_meme.png|Rickroll Meme
+cape|cape_27_square_screenshot.png|Square Screenshot
+cape|cape_28_switch_pride.png|Switch Pride
+cape|cape_29_uno_reverse.png|Uno Reverse
+bandana|bandana_01_bandana_1.png|Bandana 1
+bandana|bandana_02_bandana_2.png|Bandana 2
+bandana|bandana_03_black_darkness.png|Black Darkness
+bandana|bandana_04_black_darkness_2.png|Black Darkness 2
+bandana|bandana_05_christmas_tree_christmas.png|Christmas Tree Christmas
+bandana|bandana_06_christmas.png|Christmas
+bandana|bandana_07_colorfulness_pattern.png|Colorfulness Pattern
+bandana|bandana_08_nyan_cat_blur.png|Nyan Cat Blur
+bandana|bandana_09_screenshot_black.png|Screenshot Black
+bandana|bandana_10_shape_screenshot.png|Shape Screenshot
+bandana|bandana_11_symbol_red.png|Symbol Red
+bandana|bandana_12_bandana_12.png|Bandana 12

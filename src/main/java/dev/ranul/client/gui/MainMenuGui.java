@@ -15,7 +15,7 @@ public class MainMenuGui extends RanulScreen {
     public void initGui() {
         btns.clear();
         final MainMenuGui self = this;
-        float bw = 170, bh = 16, x = width / 2f - bw / 2f, y = height / 2f + 10;
+        float bw = 170, bh = 16, x = width / 2f - bw / 2f, y = height / 2f + 12;
         btns.add(Btn.flat(x, y, bw, bh, "Singleplayer", () -> mc.displayGuiScreen(new GuiSelectWorld(self))));
         btns.add(Btn.flat(x, y + bh + 4, bw, bh, "Multiplayer", () -> mc.displayGuiScreen(new GuiMultiplayer(self))));
 
@@ -43,8 +43,14 @@ public class MainMenuGui extends RanulScreen {
     public void drawScreen(int mx, int my, float pt) {
         backdrop(mx, my);
         float cx = width / 2f, cy = height / 2f;
-        Draw.image(Draw.LOGO, cx - 30, cy - 76, 60, 60, 0xFFFFFFFF);
-        Draw.spaced("ranuL Client", cx, cy - 8, 0xFFFFFFFF);
+        float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 900.0);
+        Draw.circle(cx, cy - 56, 44 + pulse * 3f, 0x18FF14D2); // soft glow behind the logo
+        Draw.image(Draw.LOGO, cx - 36, cy - 94, 72, 72, 0xFFFFFFFF); // logo sits on top of the title
+        net.minecraft.client.renderer.GlStateManager.pushMatrix();
+        net.minecraft.client.renderer.GlStateManager.translate(cx, cy - 16, 0);
+        net.minecraft.client.renderer.GlStateManager.scale(1.5f, 1.5f, 1f);
+        Draw.spaced("ranuL Client", 0, 0, 0xFFFFFFFF);
+        net.minecraft.client.renderer.GlStateManager.popMatrix();
         drawButtons(mx, my);
         Draw.text(mc.getSession().getUsername(), 28, 12, 0xFFCCCCCC);
         Draw.text("ranuL Client 1.8.9 (" + RanulClient.VERSION + ")", 6, height - 12, 0xFF8A8A94);

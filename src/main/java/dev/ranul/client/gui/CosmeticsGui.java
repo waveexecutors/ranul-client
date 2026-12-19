@@ -3,20 +3,21 @@ package dev.ranul.client.gui;
 import dev.ranul.client.Config;
 import dev.ranul.client.cosmetic.CosmeticManager;
 import dev.ranul.client.cosmetic.Nametag;
-import dev.ranul.client.emote.EmoteManager;
+import dev.ranul.client.emote.Emotes;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Mouse;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
-/** Locker: Cosmetics, Capes, Emotes (pick your wheel) and ranuL+, with a live 3D dummy on the right. */
+/** Locker: Cosmetics, Capes, Bandanas, Emotes (pick your wheel) and ranuL+, with a live 3D dummy on the right. */
 public class CosmeticsGui extends RanulScreen {
     private static final float SIDE = 100, DW = 128;
-    private static final String[] TABS = {"Cosmetics", "Capes", "Emotes", "ranuL+"};
+    private static final String[] TABS = {"Cosmetics", "Capes", "Bandanas", "Emotes", "ranuL+"};
     private float px, py, pw, ph;
-    private int tab, selSlot, capeScroll, hoverPose = -1;
+    private int tab, selSlot, capeScroll, bandScroll, emoScroll, hoverEmote = -1, previewEmote = -1;
+    private String hoverName = "";
 
     public CosmeticsGui(GuiScreen parent) { super(parent); }
 
@@ -41,6 +42,10 @@ public class CosmeticsGui extends RanulScreen {
     private float cx() { return px + SIDE + 12; }
     private float cwid() { return pw - SIDE - DW - 36; }
     private float dx() { return px + pw - DW - 8; }
+    private float areaTop() { return py + 36; }
+    private float areaBottom() { return py + ph - 22; }
+
+    private String trim(String s, float w) { return mc.fontRendererObj.trimStringToWidth(s, (int) w); }
 
     @Override
     public void drawScreen(int mx, int my, float pt) {
@@ -52,16 +57,18 @@ public class CosmeticsGui extends RanulScreen {
         Draw.spaced("Locker", px + 62, py + 10, 0xFFFFFFFF);
         for (int i = 0; i < TABS.length; i++) btns.get(i + 1).fill = tab == i ? 0xFF3B82F6 : 0;
 
-        hoverPose = -1;
+        hoverEmote = -1;
+        hoverName = "";
         if (tab == 0) drawCosmetics(mx, my);
         else if (tab == 1) drawCapes(mx, my);
-        else if (tab == 2) drawEmotes(mx, my);
+        else if (tab == 2) drawBandanas(mx, my);
+        else if (tab == 3) drawEmotes(mx, my);
         else drawPlus(mx, my);
         drawDummy();
         drawButtons(mx, my);
     }
 
-    // ---- dummy preview (replaces the old logo/text panel)
+    // ---- dummy preview: a real skeleton that loops the emote you hover or last picked
     private void drawDummy() {
         float x = dx(), y = py + 36, h = ph - 44;
         Draw.roundRect(x, y, DW, h, 5, 0xFF16161B);
@@ -74,8 +81,11 @@ public class CosmeticsGui extends RanulScreen {
             Draw.image(Draw.LOGO, tx, y + 7, 11, 11, 0xFF000000 | Config.data.nametagColor);
             Draw.text(name, tx + 14, y + 10, 0xFFFFFFFF);
         }
-        Dummy.render(x + DW / 2f, y + h - 28, (h - 70) / 2.05f, hoverPose);
-        String label = hoverPose >= 0 ? EmoteManager.NAMES[hoverPose] : "Preview";
+        int show = tab == 3 ? (hoverEmote >= 0 ? hoverEmote : previewEmote) : -1;
+        float scale = (h - 72) / 1.95f;
+        if (!Emotes.ready) Draw.centered("Loading...", x + DW / 2f, y + h / 2f, 0xFF8A8A94);
+        else Dummy.render(x + DW / 2f, y + h - 28, scale, show, show < 0, false);
+        String label = show >= 0 && Emotes.get(show) != null ? Emotes.get(show).name : "Preview";
         Draw.spaced(label, x + DW / 2f, y + h - 16, 0xFF9A9AA6);
     }
 
@@ -102,59 +112,131 @@ public class CosmeticsGui extends RanulScreen {
         Draw.spaced(text, x + w / 2f, y + 4, 0xFFFFFFFF);
     }
 
-    // ---- capes tab: any standard cape PNG from .minecraft/ranul/capes
-    private List<String> capeList() {
-        List<String> l = new ArrayList<String>();
-        l.add("");
-        l.addAll(CosmeticManager.listCapes());
-        return l;
-    }
+    // ---- capes tab: thumbnail grid
+    private static final int CC = 5;
+    private static final float CCH = 76;
 
-    private static final int CAPE_ROWS = 9;
+    private float capeW() { return (cwid() - (CC - 1) * 4) / CC; }
+    private float capeX(int i) { return cx() + (i % CC) * (capeW() + 4); }
+    private float capeY(int i) { return areaTop() + 2 + (i / CC - capeScroll) * (CCH + 4); }
 
     private void drawCapes(int mx, int my) {
-        List<String> l = capeList();
-        capeScroll = Math.max(0, Math.min(Math.max(0, l.size() - CAPE_ROWS), capeScroll));
-        for (int r = 0; r < CAPE_ROWS && r + capeScroll < l.size(); r++) {
-            String n = l.get(r + capeScroll);
-            boolean sel = n.equals(Config.data.cape == null ? "" : Config.data.cape);
-            float y = py + 38 + r * 20;
-            Draw.flat(cx(), y, cwid(), 17, sel ? 0xFF229A5B : (in(mx, my, cx(), y, cwid(), 17) ? 0xFF38383F : 0xFF2A2A30));
-            Draw.spaced(n.isEmpty() ? "No cape" : mc.fontRendererObj.trimStringToWidth(n.replace(".png", ""), (int) cwid() - 16), cx() + cwid() / 2f, y + 5, 0xFFFFFFFF);
+        List<String[]> l = CosmeticManager.capeEntries();
+        int rows = (l.size() + CC - 1) / CC;
+        int visible = Math.max(1, (int) ((areaBottom() - areaTop()) / (CCH + 4)));
+        capeScroll = Math.max(0, Math.min(Math.max(0, rows - visible), capeScroll));
+        String cur = Config.data.cape == null ? "" : Config.data.cape;
+        Draw.scissor(cx() - 2, areaTop(), cwid() + 4, areaBottom() - areaTop());
+        for (int i = 0; i < l.size(); i++) {
+            int r = i / CC - capeScroll;
+            if (r < 0 || r >= visible) continue;
+            float x = capeX(i), y = capeY(i), w = capeW();
+            String key = l.get(i)[0];
+            boolean sel = key.equals(cur), hov = in(mx, my, x, y, w, CCH);
+            Draw.roundRect(x, y, w, CCH, 4, hov ? 0xFF26262D : 0xFF1C1C21);
+            Draw.roundOutline(x, y, w, CCH, 4, sel ? 0xFF229A5B : 0xFF2C2C33, 1f);
+            ResourceLocation tex = CosmeticManager.capeTextureOf(key);
+            if (tex != null) {
+                float[] uv = CosmeticManager.capeFaceUV(key);
+                float th = 50, tw = th * 10f / 16f;
+                Draw.imageUV(tex, x + (w - tw) / 2f, y + 5, tw, th, uv[0], uv[1], uv[2], uv[3], 0xFFFFFFFF);
+            } else {
+                Draw.centered("None", x + w / 2f, y + 26, 0xFF8A8A94);
+            }
+            Draw.centered(trim(l.get(i)[1], w - 4), x + w / 2f, y + CCH - 14, 0xFFD0D0D8);
+            if (hov) hoverName = l.get(i)[1];
         }
-        if (l.size() == 1) {
-            Draw.centered("No capes found.", cx() + cwid() / 2f, py + 60, 0xFFB0B0BA);
-            Draw.centered("Drop cape PNGs (OptiFine or vanilla format) into", cx() + cwid() / 2f, py + 76, 0xFF8A8A94);
-            Draw.centered(".minecraft/ranul/capes and reopen this menu.", cx() + cwid() / 2f, py + 88, 0xFF8A8A94);
-        }
+        Draw.scissorOff();
+        Draw.centered(hoverName.isEmpty() ? "Drop your own cape PNGs in .minecraft/ranul/capes" : hoverName,
+                cx() + cwid() / 2f, py + ph - 14, 0xFF70707A);
     }
 
-    // ---- emotes tab: pick which emotes are on the wheel
+    // ---- bandanas tab
+    private static final float BH = 44;
+
+    private float bandW() { return (cwid() - 6) / 2f; }
+    private float bandX(int i) { return cx() + (i % 2) * (bandW() + 6); }
+    private float bandY(int i) { return areaTop() + 2 + (i / 2 - bandScroll) * (BH + 4); }
+
+    private void drawBandanas(int mx, int my) {
+        List<String[]> l = CosmeticManager.bandanaEntries();
+        int rows = (l.size() + 1) / 2;
+        int visible = Math.max(1, (int) ((areaBottom() - areaTop()) / (BH + 4)));
+        bandScroll = Math.max(0, Math.min(Math.max(0, rows - visible), bandScroll));
+        String cur = Config.data.bandana == null ? "" : Config.data.bandana;
+        boolean worn = CosmeticManager.enabled("bandana");
+        Draw.scissor(cx() - 2, areaTop(), cwid() + 4, areaBottom() - areaTop());
+        for (int i = 0; i < l.size(); i++) {
+            int r = i / 2 - bandScroll;
+            if (r < 0 || r >= visible) continue;
+            float x = bandX(i), y = bandY(i), w = bandW();
+            String key = l.get(i)[0];
+            boolean sel = worn && key.equals(cur), hov = in(mx, my, x, y, w, BH);
+            Draw.roundRect(x, y, w, BH, 4, hov ? 0xFF26262D : 0xFF1C1C21);
+            Draw.roundOutline(x, y, w, BH, 4, sel ? 0xFF229A5B : 0xFF2C2C33, 1f);
+            ResourceLocation tex = key.isEmpty() ? null : CosmeticManager.bandanaTexture(key);
+            if (tex != null) {
+                Draw.imageUV(tex, x + 4, y + 4, w - 8, (w - 8) / 5f, 0f, 0.25f, 1f, 0.5f, 0xFFFFFFFF);
+            } else {
+                Draw.sparkle(x + w / 2f, y + 14, 8, 0xFFFF14D2);
+            }
+            Draw.centered(trim(l.get(i)[1], w - 6), x + w / 2f, y + BH - 11, 0xFFD0D0D8);
+            if (hov) hoverName = l.get(i)[1];
+        }
+        Draw.scissorOff();
+        Draw.centered(hoverName.isEmpty() ? "Pick a bandana. Click the selected one again to take it off." : hoverName,
+                cx() + cwid() / 2f, py + ph - 14, 0xFF70707A);
+    }
+
+    // ---- emotes tab: pick which emotes are on the wheel, every slot dances
+    private static final float SLOT_H = 62;
+
     private float slotW() { return (cwid() - 7 * 3) / 8f; }
     private float slotX(int i) { return cx() + i * (slotW() + 3); }
     private float eCardW() { return (cwid() - 3 * 4) / 4f; }
     private float eCardX(int i) { return cx() + (i % 4) * (eCardW() + 4); }
-    private float eCardY(int i) { return py + 80 + (i / 4) * 22; }
+    private float eTop() { return py + 36 + 14 + SLOT_H + 8; }
+    private float eCardY(int i) { return eTop() + (i / 4 - emoScroll) * 21; }
+
+    private int slotEmote(int i) {
+        int[] s = Config.data.emoteSlots;
+        int id = (s != null && i < s.length) ? s[i] : i;
+        return Math.max(0, Math.min(Emotes.count() - 1, id));
+    }
 
     private void drawEmotes(int mx, int my) {
+        if (!Emotes.ready) {
+            Draw.centered("Loading emotes...", cx() + cwid() / 2f, py + 80, 0xFFB0B0BA);
+            return;
+        }
         Draw.centered("Wheel slots: pick a slot, then an emote", cx() + cwid() / 2f, py + 36, 0xFFB0B0BA);
         for (int i = 0; i < 8; i++) {
-            boolean sel = i == selSlot;
-            Draw.flat(slotX(i), py + 48, slotW(), 24, sel ? 0xFF3B82F6 : 0xFF2A2A30);
-            Draw.centered(String.valueOf(i + 1), slotX(i) + slotW() / 2f, py + 51, 0xFFFFFFFF);
-            int id = Config.data.emoteSlots[i];
-            Draw.centered(mc.fontRendererObj.trimStringToWidth(EmoteManager.NAMES[id], (int) slotW() - 2), slotX(i) + slotW() / 2f, py + 62, 0xFFD0D0D8);
+            float x = slotX(i), y = py + 48, w = slotW();
+            boolean sel = i == selSlot, hov = in(mx, my, x, y, w, SLOT_H);
+            Draw.roundRect(x, y, w, SLOT_H, 4, sel ? 0xFF2A4C8A : (hov ? 0xFF26262D : 0xFF1C1C21));
+            Draw.roundOutline(x, y, w, SLOT_H, 4, sel ? 0xFF3B82F6 : 0xFF2C2C33, 1f);
+            int id = slotEmote(i);
+            Dummy.render(x + w / 2f, y + SLOT_H - 16, 21f, id, false, true);
+            Draw.centered(trim(Emotes.get(id).name, w - 2), x + w / 2f, y + SLOT_H - 11, 0xFFD0D0D8);
+            if (hov) hoverEmote = id;
         }
-        for (int i = 0; i < EmoteManager.NAMES.length; i++) {
+        int rows = (Emotes.count() + 3) / 4;
+        int visible = Math.max(1, (int) ((areaBottom() - eTop()) / 21));
+        emoScroll = Math.max(0, Math.min(Math.max(0, rows - visible), emoScroll));
+        Draw.scissor(cx() - 2, eTop() - 1, cwid() + 4, areaBottom() - eTop() + 1);
+        for (int i = 0; i < Emotes.count(); i++) {
+            int r = i / 4 - emoScroll;
+            if (r < 0 || r >= visible) continue;
             float x = eCardX(i), y = eCardY(i), w = eCardW();
-            boolean hov = in(mx, my, x, y, w, 19);
+            boolean hov = in(mx, my, x, y, w, 19) && my >= eTop() && my <= areaBottom();
             boolean used = false;
-            for (int s : Config.data.emoteSlots) if (s == i) used = true;
+            for (int s = 0; s < 8; s++) if (slotEmote(s) == i) used = true;
             Draw.flat(x, y, w, 19, used ? 0xFF1F6B45 : (hov ? 0xFF38383F : 0xFF2A2A30));
-            Draw.centered(EmoteManager.NAMES[i], x + w / 2f, y + 5, 0xFFFFFFFF);
-            if (hov && EmoteManager.isPose(i)) hoverPose = i;
+            Draw.centered(trim(Emotes.get(i).name, w - 4), x + w / 2f, y + 5, 0xFFFFFFFF);
+            if (hov) hoverEmote = i;
         }
-        Draw.centered("Green = on your wheel. Bone emotes preview on the dummy.", cx() + cwid() / 2f, py + ph - 14, 0xFF70707A);
+        Draw.scissorOff();
+        Draw.centered("Green = on your wheel. Hover to preview on the dummy. Scroll for more.", cx() + cwid() / 2f, py + ph - 14, 0xFF70707A);
     }
 
     // ---- ranuL+ tab
@@ -189,25 +271,53 @@ public class CosmeticsGui extends RanulScreen {
                 if (in(mx, my, cardX(i) + 4, cardY(i) + 60, cardW() - 8, 15)) { CosmeticManager.toggle(CosmeticManager.IDS[i]); return; }
             }
         } else if (tab == 1) {
-            List<String> l = capeList();
-            for (int r = 0; r < CAPE_ROWS && r + capeScroll < l.size(); r++) {
-                if (in(mx, my, cx(), py + 38 + r * 20, cwid(), 17)) {
-                    Config.data.cape = l.get(r + capeScroll);
+            List<String[]> l = CosmeticManager.capeEntries();
+            int visible = Math.max(1, (int) ((areaBottom() - areaTop()) / (CCH + 4)));
+            for (int i = 0; i < l.size(); i++) {
+                int r = i / CC - capeScroll;
+                if (r < 0 || r >= visible) continue;
+                if (in(mx, my, capeX(i), capeY(i), capeW(), CCH)) {
+                    Config.data.cape = l.get(i)[0];
                     Config.save();
                     return;
                 }
             }
         } else if (tab == 2) {
-            for (int i = 0; i < 8; i++) if (in(mx, my, slotX(i), py + 48, slotW(), 24)) { selSlot = i; return; }
-            for (int i = 0; i < EmoteManager.NAMES.length; i++) {
-                if (in(mx, my, eCardX(i), eCardY(i), eCardW(), 19)) {
+            List<String[]> l = CosmeticManager.bandanaEntries();
+            int visible = Math.max(1, (int) ((areaBottom() - areaTop()) / (BH + 4)));
+            for (int i = 0; i < l.size(); i++) {
+                int r = i / 2 - bandScroll;
+                if (r < 0 || r >= visible) continue;
+                if (in(mx, my, bandX(i), bandY(i), bandW(), BH)) {
+                    String key = l.get(i)[0];
+                    boolean worn = CosmeticManager.enabled("bandana");
+                    if (worn && key.equals(Config.data.bandana == null ? "" : Config.data.bandana)) {
+                        CosmeticManager.toggle("bandana"); // click the selected one again to take it off
+                    } else {
+                        Config.data.bandana = key;
+                        if (!worn) CosmeticManager.toggle("bandana");
+                        Config.save();
+                    }
+                    return;
+                }
+            }
+        } else if (tab == 3 && Emotes.ready) {
+            for (int i = 0; i < 8; i++) {
+                if (in(mx, my, slotX(i), py + 48, slotW(), SLOT_H)) { selSlot = i; previewEmote = slotEmote(i); return; }
+            }
+            int visible = Math.max(1, (int) ((areaBottom() - eTop()) / 21));
+            for (int i = 0; i < Emotes.count(); i++) {
+                int r = i / 4 - emoScroll;
+                if (r < 0 || r >= visible) continue;
+                if (in(mx, my, eCardX(i), eCardY(i), eCardW(), 19) && my >= eTop() && my <= areaBottom()) {
                     Config.data.emoteSlots[selSlot] = i;
+                    previewEmote = i;
                     selSlot = (selSlot + 1) % 8;
                     Config.save();
                     return;
                 }
             }
-        } else {
+        } else if (tab == 4) {
             if (in(mx, my, cx() + 6, py + 58, cwid() - 12, 15)) { Config.data.nametag = !Config.data.nametag; Config.save(); return; }
             if (in(mx, my, cx() + 6, py + 80, cwid() - 12, 15)) { Config.data.ownNametag = !Config.data.ownNametag; Config.save(); return; }
             for (int i = 0; i < Nametag.COLORS.length; i++) {
@@ -221,6 +331,10 @@ public class CosmeticsGui extends RanulScreen {
     public void handleMouseInput() throws IOException {
         super.handleMouseInput();
         int wheel = Mouse.getEventDWheel();
-        if (wheel != 0 && tab == 1) capeScroll -= (int) Math.signum(wheel);
+        if (wheel == 0) return;
+        int d = (int) -Math.signum(wheel);
+        if (tab == 1) capeScroll += d;
+        else if (tab == 2) bandScroll += d;
+        else if (tab == 3) emoScroll += d;
     }
 }

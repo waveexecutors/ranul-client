@@ -10,12 +10,6 @@ import dev.ranul.client.module.ModuleManager;
 import dev.ranul.client.module.modules.CpsModule;
 import dev.ranul.client.module.modules.ZoomModule;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.AbstractClientPlayer;
-import net.minecraft.client.model.ModelPlayer;
-import net.minecraft.client.renderer.entity.RenderPlayer;
-import net.minecraft.client.renderer.entity.RendererLivingEntity;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
-import dev.ranul.client.emote.EmoteModel;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -26,21 +20,15 @@ import dev.ranul.client.module.modules.ComboModule;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
+import dev.ranul.client.module.modules.FpsBoostModule;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 public class ClientEvents {
     private final Minecraft mc = Minecraft.getMinecraft();
-    private boolean emotePushed;
-    private ModelPlayer swappedOut;
-    private EmoteModel emoteDefault, emoteSlim;
-
-    private void setModel(RenderPlayer r, Object model) {
-        ReflectionHelper.setPrivateValue(RendererLivingEntity.class, r, model, "mainModel", "field_77045_g");
-    }
-
     @SubscribeEvent
     public void onGuiOpen(GuiOpenEvent e) {
         if (e.gui instanceof GuiMainMenu) e.gui = new MainMenuGui();
@@ -106,28 +94,24 @@ public class ClientEvents {
     public void onPlayerPre(RenderPlayerEvent.Pre e) {
         if (!isWorldRender(e.entityPlayer) || !EmoteManager.active()) return;
         double[] f = feet(e.entityPlayer, e.partialRenderTick);
-        GlStateManager.pushMatrix();
-        emotePushed = true;
-        EmoteManager.apply(e.entityPlayer, f[0], f[1], f[2], e.partialRenderTick);
-        if (EmoteManager.isPose(EmoteManager.current()) && e.entityPlayer instanceof AbstractClientPlayer) {
-            boolean slim = "slim".equals(((AbstractClientPlayer) e.entityPlayer).getSkinType());
-            if (emoteDefault == null) { emoteDefault = new EmoteModel(false); emoteSlim = new EmoteModel(true); }
-            swappedOut = e.renderer.getMainModel();
-            setModel(e.renderer, slim ? emoteSlim : emoteDefault);
-        }
+        EmoteManager.renderOwn(e.entityPlayer, f[0], f[1], f[2], e.partialRenderTick);
+        e.setCanceled(true); // the emote skeleton replaces the vanilla model (cosmetics + nametag drawn with it)
     }
 
     @SubscribeEvent
     public void onPlayerPost(RenderPlayerEvent.Post e) {
         EntityPlayer p = e.entityPlayer;
-        if (swappedOut != null) { setModel(e.renderer, swappedOut); swappedOut = null; }
-        if (!isWorldRender(p) && !emotePushed) return;
+        if (!isWorldRender(p)) return;
         double[] f = feet(p, e.partialRenderTick);
-        if (isWorldRender(p)) CosmeticManager.render(p, f[0], f[1], f[2], e.partialRenderTick);
-        if (emotePushed) {
-            GlStateManager.popMatrix();
-            emotePushed = false;
-        }
-        if (isWorldRender(p)) Nametag.renderSelf(p, f[0], f[1], f[2]);
+        CosmeticManager.render(p, f[0], f[1], f[2], e.partialRenderTick);
+        Nametag.renderSelf(p, f[0], f[1], f[2]);
+    }
+
+    /** FPS Boost: skip distant mobs and items entirely. */
+    @SubscribeEvent
+    public void onLivingPre(RenderLivingEvent.Pre e) {
+        FpsBoostModule m = ModuleManager.get(FpsBoostModule.class);
+        if (m == null || !m.enabled || e.entity instanceof EntityPlayer || mc.thePlayer == null) return;
+        if (e.entity.getDistanceSqToEntity(mc.thePlayer) > 48 * 48) e.setCanceled(true);
     }
 }

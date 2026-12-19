@@ -1,0 +1,98 @@
+{
+ "emote.best_mates": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/best_mates"
+  ]
+ },
+ "emote.boneless": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/boneless"
+  ]
+ },
+ "emote.default": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/default"
+  ]
+ },
+ "emote.disco_fever": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/disco_fever"
+  ]
+ },
+ "emote.electro_shuffle": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/electro_shuffle"
+  ]
+ },
+ "emote.floss": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/floss"
+  ]
+ },
+ "emote.fresh": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/fresh"
+  ]
+ },
+ "emote.gangnam_style": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/gangnam_style"
+  ]
+ },
+ "emote.hype": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/hype"
+  ]
+ },
+ "emote.infinite_dab": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/infinite_dab"
+  ]
+ },
+ "emote.orange_justice": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/orange_justice"
+  ]
+ },
+ "emote.skibidi": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/skibidi"
+  ]
+ },
+ "emote.squat_kick": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/squat_kick"
+  ]
+ },
+ "emote.star_power": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/star_power"
+  ]
+ },
+ "emote.take_the_l": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/take_the_l"
+  ]
+ },
+ "emote.tidy": {
+  "category": "player",
+  "sounds": [
+   "ranul:emotes/tidy"
+  ]
+ }
+}

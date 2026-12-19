@@ -193,6 +193,24 @@ public final class Draw {
         t.draw();
     }
 
+    /** Draws a sub-rectangle (u0,v0)-(u1,v1) of a texture. */
+    public static void imageUV(ResourceLocation tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1, int argb) {
+        Minecraft.getMinecraft().getTextureManager().bindTexture(tex);
+        GlStateManager.enableBlend();
+        GlStateManager.enableAlpha();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        color(argb);
+        Tessellator t = Tessellator.getInstance();
+        WorldRenderer wr = t.getWorldRenderer();
+        wr.begin(7, DefaultVertexFormats.POSITION_TEX);
+        wr.pos(x, y + h, 0).tex(u0, v1).endVertex();
+        wr.pos(x + w, y + h, 0).tex(u1, v1).endVertex();
+        wr.pos(x + w, y, 0).tex(u1, v0).endVertex();
+        wr.pos(x, y, 0).tex(u0, v0).endVertex();
+        t.draw();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+    }
+
     public static void image(ResourceLocation tex, float x, float y, float w, float h, int argb) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(tex);
         GlStateManager.enableBlend();

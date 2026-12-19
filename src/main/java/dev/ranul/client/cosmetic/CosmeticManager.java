@@ -12,6 +12,8 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
+import java.nio.FloatBuffer;
+import org.lwjgl.BufferUtils;
 import java.awt.Color;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
@@ -35,7 +37,71 @@ public final class CosmeticManager {
         bandanaTex = mc.getTextureManager().getDynamicTextureLocation("ranul_bandana", new DynamicTexture(makeBandana()));
         moonTex = mc.getTextureManager().getDynamicTextureLocation("ranul_moon", new DynamicTexture(makeMoon()));
         wingTex = mc.getTextureManager().getDynamicTextureLocation("ranul_wing", new DynamicTexture(makeWing()));
+        loadIndex();
     }
+
+    // ---------------------------------------------------------------- bundled capes and bandanas
+
+    private static final java.util.List<String[]> BUNDLED_CAPES = new java.util.ArrayList<String[]>();
+    private static final java.util.List<String[]> BUNDLED_BANDANAS = new java.util.ArrayList<String[]>();
+
+    private static void loadIndex() {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
+                CosmeticManager.class.getResourceAsStream("/assets/ranul/cosmetics/index.txt"), "UTF-8"))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                String[] p = line.split("\\|");
+                if (p.length < 3) continue;
+                String[] e = {"res:" + p[1], p[2]};
+                if (p[0].equals("cape")) BUNDLED_CAPES.add(e); else BUNDLED_BANDANAS.add(e);
+            }
+        } catch (Exception ex) {
+            dev.ranul.client.RanulClient.LOG.warn("Could not read cosmetics index", ex);
+        }
+    }
+
+    /** {key, display name} for every selectable cape: none, the bundled set and PNGs from .minecraft/ranul/capes. */
+    public static java.util.List<String[]> capeEntries() {
+        java.util.List<String[]> l = new java.util.ArrayList<String[]>();
+        l.add(new String[]{"", "No cape"});
+        l.addAll(BUNDLED_CAPES);
+        for (String f : listCapes()) l.add(new String[]{f, f.replace(".png", "")});
+        return l;
+    }
+
+    public static java.util.List<String[]> bandanaEntries() {
+        java.util.List<String[]> l = new java.util.ArrayList<String[]>();
+        l.add(new String[]{"", "Ranul Classic"});
+        l.addAll(BUNDLED_BANDANAS);
+        return l;
+    }
+
+    private static BufferedImage readImage(String key, String bundledDir) throws Exception {
+        if (key.startsWith("res:")) {
+            java.io.InputStream in = CosmeticManager.class.getResourceAsStream("/assets/ranul/cosmetics/" + bundledDir + "/" + key.substring(4));
+            if (in == null) return null;
+            try { return javax.imageio.ImageIO.read(in); } finally { in.close(); }
+        }
+        return javax.imageio.ImageIO.read(new java.io.File(capeDir(), key));
+    }
+
+    private static final java.util.Map<String, ResourceLocation> BANDANAS = new java.util.HashMap<String, ResourceLocation>();
+
+    /** Texture of a bundled bandana: four 5:1 rows, one per side of the head. */
+    public static ResourceLocation bandanaTexture(String key) {
+        if (BANDANAS.containsKey(key)) return BANDANAS.get(key);
+        ResourceLocation loc = null;
+        try {
+            BufferedImage img = readImage(key, "bandanas");
+            if (img != null) loc = Minecraft.getMinecraft().getTextureManager()
+                    .getDynamicTextureLocation("ranul_bandana_" + Math.abs(key.hashCode()), new DynamicTexture(img));
+        } catch (Exception ignored) { }
+        BANDANAS.put(key, loc);
+        return loc;
+    }
+
+    public static float[] capeFaceUV(String key) { capeTexture(key); return CAPE_UV.get(key); }
+    public static ResourceLocation capeTextureOf(String key) { return key == null || key.isEmpty() ? null : capeTexture(key); }
 
     public static boolean enabled(String id) { return Config.data.cosmetics.contains(id); }
 
@@ -118,7 +184,7 @@ public final class CosmeticManager {
         if (CAPES.containsKey(name)) return CAPES.get(name);
         ResourceLocation loc = null;
         try {
-            BufferedImage img = javax.imageio.ImageIO.read(new java.io.File(capeDir(), name));
+            BufferedImage img = readImage(name, "capes");
             if (img != null) {
                 int w = img.getWidth(), h = img.getHeight();
                 // outer face of the cape: 22x17 (OptiFine) layout or the 64x32 vanilla layout
@@ -177,33 +243,111 @@ public final class CosmeticManager {
         GlStateManager.popMatrix();
     }
 
-    /** Draws cosmetics in player model space (origin = neck, y down). Also used by the Locker dummy. */
-    public static void renderModelSpace(float time, float headYaw, float pitch, float speed, boolean sneaking) {
+    private static void beginState() {
         GlStateManager.disableLighting();
         GlStateManager.disableCull();
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        GlStateManager.enableAlpha();
         GlStateManager.color(1f, 1f, 1f, 1f);
+    }
 
-        cape(time, speed, sneaking);
-        if (enabled("wings")) wings(time);
-
-        GlStateManager.pushMatrix();
-        if (sneaking) GlStateManager.translate(0f, 0.0625f, 0f);
-        GlStateManager.rotate(headYaw, 0, 1, 0);
-        GlStateManager.rotate(pitch, 1, 0, 0);
-        if (enabled("bandana")) bandana(time, speed);
-        if (enabled("moon")) moon(time);
-        if (enabled("halo")) halo(time);
-        GlStateManager.popMatrix();
-
+    private static void endState() {
         GlStateManager.enableCull();
         GlStateManager.enableLighting();
         GlStateManager.disableBlend();
         GlStateManager.color(1f, 1f, 1f, 1f);
     }
 
+    private static boolean hasHeadCosmetics() { return enabled("bandana") || enabled("moon") || enabled("halo"); }
+
+    private static void bodyPart(float time, float speed, boolean sneaking) {
+        cape(time, speed, sneaking);
+        if (enabled("wings")) wings(time);
+    }
+
+    private static void headPart(float time, float speed) {
+        if (enabled("bandana")) bandana(time, speed);
+        if (enabled("moon")) moon(time);
+        if (enabled("halo")) halo(time);
+    }
+
+    /** Draws cosmetics in player model space (origin = neck, y down) on a vanilla model. */
+    public static void renderModelSpace(float time, float headYaw, float pitch, float speed, boolean sneaking) {
+        beginState();
+        bodyPart(time, speed, sneaking);
+        GlStateManager.pushMatrix();
+        if (sneaking) GlStateManager.translate(0f, 0.0625f, 0f);
+        GlStateManager.rotate(headYaw, 0, 1, 0);
+        GlStateManager.rotate(pitch, 1, 0, 0);
+        headPart(time, speed);
+        GlStateManager.popMatrix();
+        endState();
+    }
+
+    private static final FloatBuffer MAT = BufferUtils.createFloatBuffer(16);
+
+    /** Multiplies the GL matrix by a row-major bone matrix. */
+    private static void mult(float[] m) {
+        MAT.clear();
+        MAT.put(new float[]{m[0], m[4], m[8], m[12], m[1], m[5], m[9], m[13], m[2], m[6], m[10], m[14], m[3], m[7], m[11], m[15]});
+        MAT.flip();
+        GL11.glMultMatrix(MAT);
+    }
+
+    /**
+     * Draws cosmetics attached to the bones of a BOBJ rig (emotes and the Locker dummy). The caller has set up the
+     * rig's space (feet origin, y up, front +z). Cape and wings follow the body, the rest follows the head bone.
+     */
+    public static void renderOnRig(dev.ranul.client.emote.Bobj.Rig rig, float time, float speed) {
+        boolean cape = Config.data.cape != null && !Config.data.cape.isEmpty();
+        if (!cape && Config.data.cosmetics.isEmpty()) return;
+        beginState();
+        if (cape || enabled("wings")) {
+            GlStateManager.pushMatrix();
+            mult(rig.poseOf("low_body"));
+            GlStateManager.translate(0f, 1.5f, 0f);
+            GlStateManager.scale(1f, -1f, -1f);
+            bodyPart(time, speed, false);
+            GlStateManager.popMatrix();
+        }
+        if (hasHeadCosmetics()) {
+            GlStateManager.pushMatrix();
+            mult(rig.poseOf("head"));
+            GlStateManager.translate(0f, 1.5f, 0f);
+            GlStateManager.scale(1f, -1f, -1f);
+            headPart(time, speed);
+            GlStateManager.popMatrix();
+        }
+        endState();
+    }
+
+    private static void bandanaSkin(ResourceLocation tex) {
+        Minecraft.getMinecraft().getTextureManager().bindTexture(tex);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        Tessellator t = Tessellator.getInstance();
+        WorldRenderer wr = t.getWorldRenderer();
+        float h = 0.30f, y1 = -0.44f, y2 = -0.30f;
+        float[][] corners = {{-h, -h}, {h, -h}, {h, h}, {-h, h}};
+        wr.begin(7, DefaultVertexFormats.POSITION_TEX);
+        for (int i = 0; i < 4; i++) { // one texture row per side of the head
+            float[] a = corners[i], b = corners[(i + 1) % 4];
+            float v0 = i * 0.25f, v1 = v0 + 0.25f;
+            wr.pos(a[0], y1, a[1]).tex(0, v0).endVertex();
+            wr.pos(b[0], y1, b[1]).tex(1, v0).endVertex();
+            wr.pos(b[0], y2, b[1]).tex(1, v1).endVertex();
+            wr.pos(a[0], y2, a[1]).tex(0, v1).endVertex();
+        }
+        t.draw();
+    }
+
     private static void bandana(float time, float speed) {
+        String skin = Config.data.bandana;
+        if (skin != null && !skin.isEmpty()) {
+            ResourceLocation tex = bandanaTexture(skin);
+            if (tex != null) { bandanaSkin(tex); return; }
+        }
         Minecraft.getMinecraft().getTextureManager().bindTexture(bandanaTex);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);

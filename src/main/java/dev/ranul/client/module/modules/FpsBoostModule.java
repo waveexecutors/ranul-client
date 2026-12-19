@@ -5,29 +5,52 @@ import dev.ranul.client.module.Module;
 import net.minecraft.client.settings.GameSettings;
 import org.lwjgl.opengl.Display;
 
-/** Trades some visuals for frames: no fancy graphics, clouds, shadows, particles or frame cap. */
+/**
+ * Trades some visuals for frames: fast graphics, no clouds, shadows or smooth lighting, minimal particles,
+ * VBO chunk rendering, uncapped frame rate, a 20 FPS idle cap while the window is in the background,
+ * and far-away mobs are not rendered at all (see ClientEvents).
+ */
 public class FpsBoostModule extends Module {
-    private boolean fancy, shadows, vsync;
-    private int clouds, particles, limit, ao;
+    private boolean fancy, shadows, vsync, vbo, snooper, bob;
+    private int clouds, particles, limit, ao, savedBackgroundLimit;
+    private boolean throttled;
 
-    public FpsBoostModule() { super("FPS Boost", "Uncapped FPS, fast graphics, fewer particles", false, false, 0, 0); }
+    public FpsBoostModule() { super("FPS Boost", "Uncapped FPS, fast graphics, VBOs, far-mob culling, idle throttle", false, false, 0, 0); }
 
     @Override public void onEnable() {
         GameSettings g = mc.gameSettings;
-        fancy = g.fancyGraphics; clouds = g.clouds; particles = g.particleSetting;
+        fancy = g.fancyGraphics; clouds = g.clouds; particles = g.particleSetting; vbo = g.useVbo;
         shadows = g.entityShadows; limit = g.limitFramerate; vsync = g.enableVsync; ao = g.ambientOcclusion;
-        g.fancyGraphics = false; g.clouds = 0; g.particleSetting = 2;
+        snooper = g.snooperEnabled; bob = g.viewBobbing;
+        g.fancyGraphics = false; g.clouds = 0; g.particleSetting = 2; g.useVbo = true; g.snooperEnabled = false;
         g.entityShadows = false; g.limitFramerate = 260; g.enableVsync = false; g.ambientOcclusion = 0;
         Display.setVSyncEnabled(false);
+        throttled = false;
         reload();
     }
 
     @Override public void onDisable() {
         GameSettings g = mc.gameSettings;
-        g.fancyGraphics = fancy; g.clouds = clouds; g.particleSetting = particles;
-        g.entityShadows = shadows; g.limitFramerate = limit; g.enableVsync = vsync; g.ambientOcclusion = ao;
+        g.fancyGraphics = fancy; g.clouds = clouds; g.particleSetting = particles; g.useVbo = vbo;
+        g.entityShadows = shadows; g.limitFramerate = throttled ? savedBackgroundLimit : limit;
+        g.enableVsync = vsync; g.ambientOcclusion = ao; g.snooperEnabled = snooper;
+        throttled = false;
         Display.setVSyncEnabled(vsync);
         reload();
+    }
+
+    /** Idle throttle: nobody is looking at the game while it is in the background. */
+    @Override public void tick() {
+        if (!enabled) return;
+        boolean active = Display.isActive();
+        if (!active && !throttled) {
+            savedBackgroundLimit = mc.gameSettings.limitFramerate;
+            mc.gameSettings.limitFramerate = 20;
+            throttled = true;
+        } else if (active && throttled) {
+            mc.gameSettings.limitFramerate = savedBackgroundLimit;
+            throttled = false;
+        }
     }
 
     private void reload() { if (mc.renderGlobal != null && mc.theWorld != null) mc.renderGlobal.loadRenderers(); }

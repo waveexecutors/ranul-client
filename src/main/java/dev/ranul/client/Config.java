@@ -27,6 +27,7 @@ public final class Config {
         public int spoofMin = 100, spoofMax = 100000;
         public int[] emoteSlots = {0, 1, 2, 3, 4, 5, 6, 7};
         public String cape = "";
+        public String bandana = "";
         public Set<String> cosmetics = new LinkedHashSet<String>();
     }
 

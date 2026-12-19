@@ -6,7 +6,7 @@ import net.minecraft.util.ResourceLocation;
 
 /** Lightweight glass button with a hover animation. */
 public class Btn {
-    public static final int ICON_NONE = 0, ICON_EMOTE = 1, ICON_COSMETIC = 2;
+    public static final int ICON_NONE = 0, ICON_EMOTE = 1, ICON_COSMETIC = 2, ICON_MODS = 3, ICON_GEAR = 4;
 
     public float x, y, w, h;
     public String label;
@@ -14,6 +14,8 @@ public class Btn {
     public int icon = ICON_NONE;
     public boolean round;
     public int accent;
+    public boolean flat;
+    public int fill;
     private float hover;
 
     public Btn(float x, float y, float w, float h, String label, Runnable action) {
@@ -27,12 +29,34 @@ public class Btn {
         return b;
     }
 
+    /** Flat dark Lunar-style button with letter-spaced caps. */
+    public static Btn flat(float x, float y, float w, float h, String label, Runnable action) {
+        Btn b = new Btn(x, y, w, h, label, action);
+        b.flat = true;
+        return b;
+    }
+
+    public static Btn square(float x, float y, float s, int icon, String label, Runnable action) {
+        Btn b = flat(x, y, s, s, label, action);
+        b.icon = icon;
+        return b;
+    }
+
     public boolean hit(int mx, int my) {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
 
     public void draw(int mx, int my) {
         hover += ((hit(mx, my) ? 1f : 0f) - hover) * 0.3f;
+        if (flat) {
+            int base = fill != 0 ? fill : 0xFF2A2A30;
+            int c = hover > 0.5f ? lighten(base) : base;
+            Draw.flat(x, y, w, h, c);
+            float fx = x + w / 2f, fy = y + h / 2f;
+            drawIcon(fx, fy);
+            if (label != null) Draw.spaced(label, fx, fy - 4, 0xFFE6E6E6);
+            return;
+        }
         float grow = hover * 1.0f;
         float r = round ? (w + grow * 2) / 2f : 7f;
         Draw.glass(x - grow, y - grow, w + grow * 2, h + grow * 2, r, hover, accent);
@@ -45,6 +69,28 @@ public class Btn {
         }
         if (label != null) {
             Draw.centered(label, cx, cy - 4, 0xFFFFFFFF);
+        }
+    }
+
+    private static int lighten(int c) {
+        int r = Math.min(255, ((c >> 16) & 255) + 22), g = Math.min(255, ((c >> 8) & 255) + 22), b = Math.min(255, (c & 255) + 22);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    private void drawIcon(float cx, float cy) {
+        float s = Math.min(w, h);
+        if (icon == ICON_COSMETIC) {
+            Draw.sparkle(cx - s * 0.06f, cy + s * 0.05f, s * 0.3f, 0xFFFFFFFF);
+            Draw.sparkle(cx + s * 0.2f, cy - s * 0.2f, s * 0.13f, 0xFFFFFFFF);
+        } else if (icon == ICON_EMOTE) {
+            Draw.smiley(cx, cy, s * 0.3f, 0xFFFFFFFF);
+        } else if (icon == ICON_MODS) {
+            for (int i = 0; i < 4; i++) {
+                Draw.roundRect(cx - s * 0.28f + (i % 2) * s * 0.3f, cy - s * 0.28f + (i / 2) * s * 0.3f, s * 0.26f, s * 0.26f, 1.5f, 0xFFFFFFFF);
+            }
+        } else if (icon == ICON_GEAR) {
+            Draw.circle(cx, cy, s * 0.3f, 0xFFFFFFFF);
+            Draw.circle(cx, cy, s * 0.13f, 0xFF2A2A30);
         }
     }
 

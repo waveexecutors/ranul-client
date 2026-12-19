@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiSelectWorld;
 
 import java.io.IOException;
 
-/** ranuL main menu: blurred night-sky background, big logo, glass buttons. */
+/** Minimal Lunar-style main menu: centered logo, two flat buttons, small icon row at the bottom. */
 public class MainMenuGui extends RanulScreen {
     public MainMenuGui() { super(null); }
 
@@ -15,45 +15,41 @@ public class MainMenuGui extends RanulScreen {
     public void initGui() {
         btns.clear();
         final MainMenuGui self = this;
-        float bw = 210, bh = 26, x = width / 2f - bw / 2f, y = height / 2f - 4;
-        btns.add(new Btn(x, y, bw, bh, "Singleplayer", new Runnable() {
-            public void run() { mc.displayGuiScreen(new GuiSelectWorld(self)); }
-        }));
-        btns.add(new Btn(x, y + 31, bw, bh, "Multiplayer", new Runnable() {
-            public void run() { mc.displayGuiScreen(new GuiMultiplayer(self)); }
-        }));
-        btns.add(new Btn(x, y + 62, bw, bh, "Options", new Runnable() {
-            public void run() { mc.displayGuiScreen(new GuiOptions(self, mc.gameSettings)); }
-        }));
-        float half = (bw - 6) / 2f;
-        btns.add(new Btn(x, y + 93, half, bh, "Cosmetics", new Runnable() {
-            public void run() { mc.displayGuiScreen(new CosmeticsGui(self)); }
-        }));
-        btns.add(new Btn(x + half + 6, y + 93, half, bh, "Mods", new Runnable() {
-            public void run() { mc.displayGuiScreen(new ModsGui(self)); }
-        }));
-        btns.add(new Btn(x, y + 124, bw, bh, "Quit Game", new Runnable() {
-            public void run() { mc.shutdown(); }
-        }));
+        float bw = 170, bh = 16, x = width / 2f - bw / 2f, y = height / 2f + 10;
+        btns.add(Btn.flat(x, y, bw, bh, "Singleplayer", () -> mc.displayGuiScreen(new GuiSelectWorld(self))));
+        btns.add(Btn.flat(x, y + bh + 4, bw, bh, "Multiplayer", () -> mc.displayGuiScreen(new GuiMultiplayer(self))));
+
+        float s = 18, gap = 6, ix = width / 2f - (4 * s + 3 * gap) / 2f, iy = height - 28;
+        btns.add(Btn.square(ix, iy, s, Btn.ICON_COSMETIC, null, () -> mc.displayGuiScreen(new CosmeticsGui(self))));
+        btns.add(Btn.square(ix + (s + gap), iy, s, Btn.ICON_MODS, null, () -> mc.displayGuiScreen(new ModsGui(self))));
+        btns.add(Btn.square(ix + 2 * (s + gap), iy, s, Btn.ICON_GEAR, null, () -> mc.displayGuiScreen(new GuiOptions(self, mc.gameSettings))));
+        btns.add(Btn.square(ix + 3 * (s + gap), iy, s, 0, "X", () -> mc.shutdown()));
+
+        btns.add(Btn.square(8, 8, 16, 0, mc.getSession().getUsername().substring(0, 1), null));
+        btns.add(Btn.square(width - 24, 8, 16, 0, "X", () -> mc.shutdown()));
+
+        // ranuL+ card, bottom right
+        btns.add(new Btn(width - 88, height - 38, 80, 30, null, () -> mc.displayGuiScreen(new CosmeticsGui(self))) {
+            @Override public void draw(int mx, int my) {
+                Draw.gradient(x, y, w, h, hit(mx, my) ? 0xFF7A33A0 : 0xFF63288A, 0xFF2A0F40);
+                Draw.roundOutline(x, y, w, h, 3, 0xFF8A4AB0, 1f);
+                Draw.image(Draw.LOGO, x + 6, y + 5, 20, 20, 0xFFFFFFFF);
+                Draw.spaced("ranuL+", x + 52, y + 11, 0xFFFFFFFF);
+            }
+        });
     }
 
     @Override
     public void drawScreen(int mx, int my, float pt) {
         backdrop(mx, my);
-        float cx = width / 2f;
-        float logo = Math.min(96f, height / 4f);
-        Draw.image(Draw.LOGO, cx - logo / 2f, height / 2f - 4 - logo - 38, logo, logo, 0xFFFFFFFF);
-        Draw.centeredScaled("ranuL Client", cx, height / 2f - 4 - 32, 2.2f, 0xFFFFFFFF);
-        Draw.centered("Forge 1.8.9", cx, height / 2f - 4 - 12, 0xFFB0A0D0);
+        float cx = width / 2f, cy = height / 2f;
+        Draw.image(Draw.LOGO, cx - 30, cy - 76, 60, 60, 0xFFFFFFFF);
+        Draw.spaced("ranuL Client", cx, cy - 8, 0xFFFFFFFF);
         drawButtons(mx, my);
-
-        // ranuL+ pill, bottom left: free nametag logo
-        Draw.glass(8, height - 28, 112, 20, 10, 0f, 0);
-        Draw.image(Draw.LOGO_PLUS, 12, height - 27, 18, 18, 0xFFFFFFFF);
-        Draw.text("ranuL+  FREE", 34, height - 22, 0xFFFF7AE6);
-        Draw.text("Logged in as " + mc.getSession().getUsername(), 8, height - 42, 0xFFB0A0D0);
-        String v = "ranuL " + RanulClient.VERSION;
-        Draw.text(v, width - mc.fontRendererObj.getStringWidth(v) - 8, height - 16, 0xFF9080B0);
+        Draw.text(mc.getSession().getUsername(), 28, 12, 0xFFCCCCCC);
+        Draw.text("ranuL Client 1.8.9 (" + RanulClient.VERSION + ")", 6, height - 12, 0xFF8A8A94);
+        String c = "Not affiliated with Mojang or Microsoft.";
+        Draw.text(c, width - 92 - mc.fontRendererObj.getStringWidth(c), height - 12, 0xFF6A6A74);
     }
 
     @Override

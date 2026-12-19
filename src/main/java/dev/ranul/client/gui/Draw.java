@@ -2,6 +2,7 @@ package dev.ranul.client.gui;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
@@ -199,6 +200,38 @@ public final class Draw {
     public static void centered(String s, float cx, float y, int c) {
         FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
         fr.drawStringWithShadow(s, cx - fr.getStringWidth(s) / 2f, y, c | 0xFF000000);
+    }
+
+    /** Upper-case, letter-spaced text like Lunar's buttons. */
+    public static void spaced(String s, float cx, float y, int c) {
+        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
+        s = s.toUpperCase();
+        float w = -1;
+        for (char ch : s.toCharArray()) w += fr.getCharWidth(ch) + 1;
+        float x = cx - w / 2f;
+        for (char ch : s.toCharArray()) {
+            fr.drawStringWithShadow(String.valueOf(ch), x, y, c | 0xFF000000);
+            x += fr.getCharWidth(ch) + 1;
+        }
+    }
+
+    public static void scissor(float x, float y, float w, float h) {
+        Minecraft mc = Minecraft.getMinecraft();
+        int f = new ScaledResolution(mc).getScaleFactor();
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor((int) (x * f), (int) (mc.displayHeight - (y + h) * f), Math.max(0, (int) (w * f)), Math.max(0, (int) (h * f)));
+    }
+
+    public static void scissorOff() { GL11.glDisable(GL11.GL_SCISSOR_TEST); }
+
+    public static void panel(float x, float y, float w, float h) {
+        roundRect(x, y, w, h, 6, 0xF2121216);
+        roundOutline(x, y, w, h, 6, 0xFF2A2A30, 1f);
+    }
+
+    public static void flat(float x, float y, float w, float h, int fill) {
+        roundRect(x, y, w, h, 3, fill);
+        roundOutline(x, y, w, h, 3, 0xFF3C3C44, 1f);
     }
 
     public static void centeredScaled(String s, float cx, float y, float scale, int c) {

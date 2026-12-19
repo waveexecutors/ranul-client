@@ -73,8 +73,10 @@ public class ModsGui extends RanulScreen {
                     mc.displayGuiScreen(new SpoofFpsGui(this));
                     return;
                 }
-                all.get(i).toggle();
-                ModuleManager.saveAll();
+                if (button == 0) {
+                    all.get(i).toggle();
+                    ModuleManager.saveAll();
+                }
                 return;
             }
         }

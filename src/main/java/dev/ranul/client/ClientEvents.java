@@ -72,7 +72,7 @@ public class ClientEvents {
     @SubscribeEvent
     public void onFov(EntityViewRenderEvent.FOVModifier e) {
         ZoomModule z = ModuleManager.get(ZoomModule.class);
-        if (z != null && z.isZooming()) e.fov /= 4f;
+        if (z != null && z.isZooming()) e.setFOV(e.getFOV() / 4f);
     }
 
     // ----- own-player rendering: emotes, cosmetics, nametag -----

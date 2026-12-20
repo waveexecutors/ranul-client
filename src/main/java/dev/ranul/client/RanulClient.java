@@ -23,12 +23,16 @@ public class RanulClient {
     public static final KeyBinding OPEN_MENU = new KeyBinding("Open Menu / HUD Editor", Keyboard.KEY_RSHIFT, CATEGORY);
     public static final KeyBinding EMOTES = new KeyBinding("Emote Wheel", Keyboard.KEY_B, CATEGORY);
     public static final KeyBinding ZOOM = new KeyBinding("Zoom", Keyboard.KEY_C, CATEGORY);
+    public static final KeyBinding FREELOOK = new KeyBinding("Freelook (hold)", Keyboard.KEY_LMENU, CATEGORY);
+    public static final KeyBinding SNAPLOOK = new KeyBinding("Snaplook (hold)", Keyboard.KEY_Z, CATEGORY);
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent e) {
         ClientRegistry.registerKeyBinding(OPEN_MENU);
         ClientRegistry.registerKeyBinding(EMOTES);
         ClientRegistry.registerKeyBinding(ZOOM);
+        ClientRegistry.registerKeyBinding(FREELOOK);
+        ClientRegistry.registerKeyBinding(SNAPLOOK);
 
         Config.load();
         ModuleManager.init();

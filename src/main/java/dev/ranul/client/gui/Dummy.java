@@ -14,6 +14,9 @@ import java.util.UUID;
 
 /** 3D player dummy for the Locker and emote wheel: a real BOBJ skeleton that loops emotes. Works on the main menu. */
 public final class Dummy {
+    public static final ResourceLocation JOLLY = new ResourceLocation("ranul", "textures/gui/jolly_bamber.png");
+    public static final String JOLLY_NAME = "Jolly Bamber";
+
     /**
      * @param cx, feetY  screen position of the feet
      * @param scale      pixels per block
@@ -22,6 +25,11 @@ public final class Dummy {
      * @param simple     use the light-weight model (for small previews)
      */
     public static void render(float cx, float feetY, float scale, int emoteId, boolean spin, boolean simple) {
+        render(cx, feetY, scale, emoteId, spin, simple, false);
+    }
+
+    /** @param jolly draw the official wardrobe dummy (Jolly Bamber) instead of your own skin */
+    public static void render(float cx, float feetY, float scale, int emoteId, boolean spin, boolean simple, boolean jolly) {
         Minecraft mc = Minecraft.getMinecraft();
         boolean slim = false;
         ResourceLocation skin;
@@ -33,6 +41,7 @@ public final class Dummy {
             skin = id == null ? DefaultPlayerSkin.getDefaultSkinLegacy() : DefaultPlayerSkin.getDefaultSkin(id);
             slim = id != null && "slim".equals(DefaultPlayerSkin.getSkinType(id));
         }
+        if (jolly) { skin = JOLLY; slim = false; }
         Bobj.Rig rig = EmoteManager.rig(slim, simple);
         if (rig == null) return;
 

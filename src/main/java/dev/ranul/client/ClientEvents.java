@@ -23,6 +23,13 @@ import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import dev.ranul.client.module.modules.FpsBoostModule;
+import dev.ranul.client.module.modules.DamageTintModule;
+import dev.ranul.client.module.modules.FovChangerModule;
+import dev.ranul.client.module.modules.FreelookModule;
+import dev.ranul.client.module.modules.HitBoxesModule;
+import dev.ranul.client.module.modules.MotionBlurModule;
+import net.minecraftforge.client.event.RenderBlockOverlayEvent;
+import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -63,8 +70,40 @@ public class ClientEvents {
     }
 
     @SubscribeEvent
+    public void onRenderTick(TickEvent.RenderTickEvent e) {
+        FreelookModule f = ModuleManager.get(FreelookModule.class);
+        if (f == null) return;
+        if (e.phase == TickEvent.Phase.START) f.renderStart(); else f.renderEnd();
+    }
+
+    /** Motion blur: the world is drawn, the HUD is not yet. */
+    @SubscribeEvent
+    public void onOverlayPre(RenderGameOverlayEvent.Pre e) {
+        if (e.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        MotionBlurModule m = ModuleManager.get(MotionBlurModule.class);
+        if (m != null) m.apply();
+    }
+
+    @SubscribeEvent
+    public void onWorldLast(RenderWorldLastEvent e) {
+        HitBoxesModule h = ModuleManager.get(HitBoxesModule.class);
+        if (h != null) h.render(e.partialTicks);
+    }
+
+    @SubscribeEvent
+    public void onBlockOverlay(RenderBlockOverlayEvent e) {
+        if (e.overlayType != RenderBlockOverlayEvent.OverlayType.FIRE) return;
+        FovChangerModule m = ModuleManager.get(FovChangerModule.class);
+        if (m == null || !m.enabled || m.f("Fire height") > 0.999f) return;
+        e.setCanceled(true);
+        m.renderFire();
+    }
+
+    @SubscribeEvent
     public void onOverlay(RenderGameOverlayEvent.Post e) {
         if (e.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        DamageTintModule dt = ModuleManager.get(DamageTintModule.class);
+        if (dt != null) dt.renderTint(e.partialTicks);
         if (mc.currentScreen instanceof HudEditorGui || mc.gameSettings.showDebugInfo) return;
         ModuleManager.renderHud(e.partialTicks);
     }
@@ -72,6 +111,8 @@ public class ClientEvents {
     @SubscribeEvent
     public void onFov(EntityViewRenderEvent.FOVModifier e) {
         ZoomModule z = ModuleManager.get(ZoomModule.class);
+        FovChangerModule fc = ModuleManager.get(FovChangerModule.class);
+        if (fc != null) e.setFOV(fc.modify(e.getFOV(), e.block != null && e.block.getMaterial().isLiquid()));
         if (z != null && z.isZooming()) e.setFOV(e.getFOV() / 4f);
     }
 
@@ -92,6 +133,8 @@ public class ClientEvents {
 
     @SubscribeEvent
     public void onPlayerPre(RenderPlayerEvent.Pre e) {
+        DamageTintModule dt = ModuleManager.get(DamageTintModule.class);
+        if (dt != null) dt.install(e.renderer);
         if (!isWorldRender(e.entityPlayer) || !EmoteManager.active()) return;
         double[] f = feet(e.entityPlayer, e.partialRenderTick);
         EmoteManager.renderOwn(e.entityPlayer, f[0], f[1], f[2], e.partialRenderTick);

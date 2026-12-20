@@ -74,8 +74,8 @@ public class CosmeticsGui extends RanulScreen {
         Draw.roundRect(x, y, DW, h, 5, 0xFF16161B);
         Draw.roundOutline(x, y, DW, h, 5, 0xFF2C2C33, 1f);
         Draw.rect(x + 14, y + h - 24, DW - 28, 1, 0xFF2C2C33);
-        if (Config.data.nametag) {
-            String name = mc.getSession().getUsername();
+        {
+            String name = Dummy.JOLLY_NAME;
             float total = 14 + dev.ranul.client.gui.Fonts.width(name), tx = x + DW / 2f - total / 2f;
             Draw.roundRect(tx - 4, y + 6, total + 8, 14, 3, 0xA0000000);
             Draw.image(Draw.LOGO, tx, y + 7, 11, 11, 0xFF000000 | Config.data.nametagColor);
@@ -84,7 +84,7 @@ public class CosmeticsGui extends RanulScreen {
         int show = tab == 3 ? (hoverEmote >= 0 ? hoverEmote : previewEmote) : -1;
         float scale = (h - 72) / 1.95f;
         if (!Emotes.ready) Draw.centered("Loading...", x + DW / 2f, y + h / 2f, 0xFF8A8A94);
-        else Dummy.render(x + DW / 2f, y + h - 28, scale, show, show < 0, false);
+        else Dummy.render(x + DW / 2f, y + h - 28, scale, show, show < 0, false, true);
         String label = show >= 0 && Emotes.get(show) != null ? Emotes.get(show).name : "Preview";
         Draw.spaced(label, x + DW / 2f, y + h - 16, 0xFF9A9AA6);
     }
@@ -216,7 +216,7 @@ public class CosmeticsGui extends RanulScreen {
             Draw.roundRect(x, y, w, SLOT_H, 4, sel ? 0xFF2A4C8A : (hov ? 0xFF26262D : 0xFF1C1C21));
             Draw.roundOutline(x, y, w, SLOT_H, 4, sel ? 0xFF3B82F6 : 0xFF2C2C33, 1f);
             int id = slotEmote(i);
-            Dummy.render(x + w / 2f, y + SLOT_H - 16, 21f, id, false, true);
+            Dummy.render(x + w / 2f, y + SLOT_H - 16, 21f, id, false, true, true);
             Draw.centered(trim(Emotes.get(id).name, w - 2), x + w / 2f, y + SLOT_H - 11, 0xFFD0D0D8);
             if (hov) hoverEmote = id;
         }

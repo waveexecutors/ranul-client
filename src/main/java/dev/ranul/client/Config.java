@@ -17,6 +17,7 @@ public final class Config {
     public static class ModData {
         public boolean enabled;
         public float x, y, scale = 1f;
+        public Map<String, Float> settings = new LinkedHashMap<String, Float>();
     }
 
     public static class Data {

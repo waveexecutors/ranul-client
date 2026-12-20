@@ -34,6 +34,11 @@ public final class ModuleManager {
         add(new ItemCounterModule());
         add(new DayCounterModule());
         add(new ToggleSneakModule());
+        add(new MotionBlurModule());
+        add(new HitBoxesModule());
+        add(new FovChangerModule());
+        add(new DamageTintModule());
+        add(new FreelookModule());
 
         for (Module m : MODULES) {
             Config.ModData d = Config.data.modules.get(m.name);
@@ -42,6 +47,10 @@ public final class ModuleManager {
                 m.x = d.x;
                 m.y = d.y;
                 m.scale = d.scale <= 0 ? 1f : d.scale;
+                if (d.settings != null) for (Module.Setting s : m.settings) {
+                    Float v = d.settings.get(s.name);
+                    if (v != null) s.v = Math.max(s.min, Math.min(s.max, v));
+                }
             }
         }
         // modules that were saved as enabled need their hooks applied
@@ -67,6 +76,7 @@ public final class ModuleManager {
             d.x = m.x;
             d.y = m.y;
             d.scale = m.scale;
+            for (Module.Setting s : m.settings) d.settings.put(s.name, s.v);
             Config.data.modules.put(m.name, d);
         }
         Config.save();

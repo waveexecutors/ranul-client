@@ -12,7 +12,7 @@ import net.minecraft.util.ResourceLocation;
 
 /**
  * Plays the Emoticons animations on your own player. The emote is drawn with the BOBJ skeleton, so every
- * bone animates; while you walk, the legs blend into the running animation and the rest of the body keeps emoting.
+ * bone animates. Walking while emoting never plays the walk animation: the emote plays untouched.
  */
 public final class EmoteManager {
     private static final Bobj.Rig[] RIGS = new Bobj.Rig[4];
@@ -140,18 +140,6 @@ public final class EmoteManager {
         float ticks = elapsedTicks();
         pose(rig, current, ticks);
 
-        // keep walking: legs follow the running animation, the rest of the body keeps emoting
-        float amt = lerp(p.prevLimbSwingAmount, p.limbSwingAmount, pt);
-        float k = Math.min(1f, amt * 2.4f);
-        if (k > 0.02f) {
-            Bobj.Action run = Emotes.action("running");
-            if (run != null && run.duration > 0) {
-                float swing = p.limbSwing - p.limbSwingAmount * (1f - pt);
-                float cyc = (swing / 9.4248f) % 1f;
-                if (cyc < 0) cyc += 1f;
-                rig.blend(run, cyc * run.duration, k, "right_leg", "low_leg_right", "left_leg", "low_left_leg");
-            }
-        }
         rig.solve();
 
         float yaw = lerp(p.prevRenderYawOffset, p.renderYawOffset, pt);
@@ -165,7 +153,7 @@ public final class EmoteManager {
         GlStateManager.color(1f, 1f, 1f, 1f);
         rig.draw(1f, 1f, 1f, 1f);
         float time = (System.currentTimeMillis() % 100000L) / 1000f;
-        CosmeticManager.renderOnRig(rig, time, Math.min(2f, amt * 2f));
+        CosmeticManager.renderOnRig(rig, time, 0f);
         GlStateManager.popMatrix();
 
         if (mc.currentScreen == null) Nametag.renderSelf(p, x, y, z);

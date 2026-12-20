@@ -109,7 +109,7 @@ public class ModsGui extends RanulScreen {
             Draw.centered(m.name.substring(0, 1), x + cw / 2f, y + 11, 0xFFF0F0F0);
             Draw.centered(dev.ranul.client.gui.Fonts.trim(m.name, (int) cw - 6), x + cw / 2f, y + 29, 0xFFD0D0D8);
             float ow = cw - 6 - 15 - 2;
-            boolean hasOpt = m instanceof SpoofFpsModule;
+            boolean hasOpt = m instanceof SpoofFpsModule || !m.settings.isEmpty();
             Draw.flat(x + 3, y + 42, ow, 13, hasOpt && inside(mx, my, x + 3, y + 42, ow, 13) ? 0xFF3A3A42 : 0xFF2A2A30);
             Draw.spaced("Options", x + 3 + ow / 2f, y + 45, hasOpt ? 0xFFE6E6E6 : 0xFF8A8A94);
             Draw.flat(x + 3 + ow + 2, y + 42, 15, 13, 0xFF2A2A30);
@@ -147,6 +147,10 @@ public class ModsGui extends RanulScreen {
             if (inside(mx, my, x + 3, y + 58, cw - 6, 14)) { m.toggle(); ModuleManager.saveAll(); return; }
             if (m instanceof SpoofFpsModule && inside(mx, my, x + 3, y + 42, cw - 6, 13)) {
                 mc.displayGuiScreen(new SpoofFpsGui(this));
+                return;
+            }
+            if (!m.settings.isEmpty() && inside(mx, my, x + 3, y + 42, cw - 6, 13)) {
+                mc.displayGuiScreen(new ModSettingsGui(this, m));
                 return;
             }
         }

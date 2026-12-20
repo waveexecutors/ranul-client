@@ -240,6 +240,7 @@ public final class CosmeticManager {
         // enter the same model space the player renderer uses
         GlStateManager.rotate(180f - yawOff, 0, 1, 0);
         GlStateManager.scale(-1f, -1f, 1f);
+        GlStateManager.scale(0.9375f, 0.9375f, 0.9375f); // RenderPlayer scales the model by 15/16 before drawing
         GlStateManager.translate(0f, -1.5078125f, 0f);
         renderModelSpace(time, headYaw, pitch, speed, p.isSneaking());
         GlStateManager.popMatrix();
@@ -277,7 +278,11 @@ public final class CosmeticManager {
     /** Draws cosmetics in player model space (origin = neck, y down) on a vanilla model. */
     public static void renderModelSpace(float time, float headYaw, float pitch, float speed, boolean sneaking) {
         beginState();
-        bodyPart(time, speed, sneaking);
+        if (sneaking) GlStateManager.translate(0f, 0.2f, 0f); // ModelBiped lowers the whole model when sneaking
+        GlStateManager.pushMatrix();
+        if (sneaking) GlStateManager.rotate(28.64789f, 1, 0, 0); // body bends 0.5 rad
+        bodyPart(time, speed, false);
+        GlStateManager.popMatrix();
         GlStateManager.pushMatrix();
         if (sneaking) GlStateManager.translate(0f, 0.0625f, 0f);
         GlStateManager.rotate(headYaw, 0, 1, 0);

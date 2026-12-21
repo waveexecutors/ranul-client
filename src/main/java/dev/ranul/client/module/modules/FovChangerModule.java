@@ -15,6 +15,7 @@ public class FovChangerModule extends Module {
 
     public FovChangerModule() {
         super("FOV Changer & Fire Height", "Consistent FOV under speed/slowness and a lower first-person fire", false, false, 0, 0);
+        group = "1.7 Visuals";
         slider("FOV", 70f, 30f, 150f, 1f);
         toggle("Ignore speed/slowness effects", true);
         slider("Fire height", 0.5f, 0.1f, 1.0f, 0.05f);

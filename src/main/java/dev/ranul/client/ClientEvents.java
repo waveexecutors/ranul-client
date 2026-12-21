@@ -46,6 +46,7 @@ public class ClientEvents {
         if (e.phase != TickEvent.Phase.END) return;
         ModuleManager.tick();
         EmoteManager.tick();
+        dev.ranul.client.gui.Perf.tick();
     }
 
     @SubscribeEvent
@@ -154,7 +155,8 @@ public class ClientEvents {
     @SubscribeEvent
     public void onLivingPre(RenderLivingEvent.Pre e) {
         FpsBoostModule m = ModuleManager.get(FpsBoostModule.class);
-        if (m == null || !m.enabled || e.entity instanceof EntityPlayer || mc.thePlayer == null) return;
+        boolean cull = dev.ranul.client.Config.data.perfCull || (m != null && m.enabled);
+        if (!cull || e.entity instanceof EntityPlayer || mc.thePlayer == null) return;
         if (e.entity.getDistanceSqToEntity(mc.thePlayer) > 48 * 48) e.setCanceled(true);
     }
 }

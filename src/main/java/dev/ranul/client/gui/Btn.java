@@ -15,6 +15,7 @@ public class Btn {
     public boolean round;
     public int accent;
     public boolean flat;
+    public String glyph; // icon font glyph name
     public int fill;
     private float hover;
 
@@ -53,23 +54,24 @@ public class Btn {
             int c = hover > 0.5f ? lighten(base) : base;
             Draw.flat(x, y, w, h, c);
             float fx = x + w / 2f, fy = y + h / 2f;
-            drawIcon(fx, fy);
-            if (label != null) Draw.spaced(label, fx, fy - 4, 0xFFE6E6E6);
+            String gl = glyph != null ? glyph : ("X".equals(label) ? "close" : iconName());
+            if (gl != null) Icons.draw(gl, fx, fy, Math.min(w, h) * 0.62f, 0xFFFFFFFF);
+            else drawIcon(fx, fy);
+            if (label != null && !"X".equals(label)) Draw.spaced(label, fx, fy - 4, 0xFFE6E6E6);
             return;
         }
         float grow = hover * 1.0f;
         float r = round ? (w + grow * 2) / 2f : 7f;
         Draw.glass(x - grow, y - grow, w + grow * 2, h + grow * 2, r, hover, accent);
         float cx = x + w / 2f, cy = y + h / 2f;
-        if (icon == ICON_EMOTE) {
-            Draw.smiley(cx, cy, w * 0.3f, 0xFFFFFFFF);
-        } else if (icon == ICON_COSMETIC) {
-            Draw.sparkle(cx - w * 0.08f, cy + w * 0.06f, w * 0.30f, 0xFFFFFFFF);
-            Draw.sparkle(cx + w * 0.2f, cy - w * 0.2f, w * 0.14f, 0xFFFFFFFF);
-        }
+        if (iconName() != null) Icons.draw(iconName(), cx, cy, w * 0.55f, 0xFFFFFFFF);
         if (label != null) {
             Draw.centered(label, cx, cy - 4, 0xFFFFFFFF);
         }
+    }
+
+    private String iconName() {
+        return icon == ICON_EMOTE ? "emote" : icon == ICON_COSMETIC ? "shirt" : icon == ICON_MODS ? "mods" : icon == ICON_GEAR ? "gear" : null;
     }
 
     private static int lighten(int c) {

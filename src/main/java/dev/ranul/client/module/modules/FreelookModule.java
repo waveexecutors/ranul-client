@@ -16,6 +16,7 @@ public class FreelookModule extends Module {
 
     public FreelookModule() {
         super("Snaplook / Freelook", "Hold a key to look around freely or snap to another perspective", false, false, 0, 0);
+        group = "1.7 Visuals";
         choice("Freelook view", 0, "Back", "Front");
         choice("Snaplook view", 1, "Back", "Front");
         toggle("Invert freelook pitch", false);

@@ -5,106 +5,90 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.util.MathHelper;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
-
-import java.nio.ByteBuffer;
+import net.minecraft.client.shader.Framebuffer;
 
 /**
- * Motion Blur V3: accumulates the previous frame under the current one. The blend weight is frame-rate independent
- * and, in adaptive mode, only rises while the camera is turning, so a still view stays perfectly sharp.
+ * Motion Blur V3: keeps a running average of the last frames in a GPU framebuffer (accum = accum*a + frame*(1-a)),
+ * then shows the average. No pixel copies and no CPU work, the blend weight scales with frame time so it looks
+ * the same at 60 or 300 FPS.
  */
 public class MotionBlurModule extends Module {
-    private int tex, tw, th;
+    private Framebuffer accum;
     private boolean have;
-    private float prevYaw, prevPitch, smooth;
     private long last;
 
     public MotionBlurModule() {
         super("Motion Blur", "Smooth camera blending (V3). Subtle values keep vision sharp", false, false, 0, 0);
-        slider("Strength", 0.35f, 0.05f, 0.85f, 0.01f);
-        toggle("Adaptive (blur only when turning)", true);
+        group = "1.7 Visuals";
+        slider("Strength", 0.5f, 0.05f, 0.9f, 0.01f);
     }
 
     @Override public void onDisable() { release(); }
 
     private void release() {
-        if (tex != 0) { GL11.glDeleteTextures(tex); tex = 0; }
+        if (accum != null) { accum.deleteFramebuffer(); accum = null; }
         have = false;
         last = 0;
     }
 
-    /** Called right after the world is drawn and before the HUD. */
+    private void quad(int w, int h, int tex, float alpha, boolean blend) {
+        GlStateManager.bindTexture(tex);
+        if (blend) { GlStateManager.enableBlend(); GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0); } else GlStateManager.disableBlend();
+        GlStateManager.color(1f, 1f, 1f, alpha);
+        Tessellator t = Tessellator.getInstance();
+        WorldRenderer wr = t.getWorldRenderer();
+        wr.begin(7, DefaultVertexFormats.POSITION_TEX);
+        wr.pos(0, 0, 0).tex(0, 0).endVertex();
+        wr.pos(w, 0, 0).tex(1, 0).endVertex();
+        wr.pos(w, h, 0).tex(1, 1).endVertex();
+        wr.pos(0, h, 0).tex(0, 1).endVertex();
+        t.draw();
+    }
+
+    /** Called after the world is drawn and before the HUD. */
     public void apply() {
         if (!enabled || mc.thePlayer == null || mc.currentScreen != null) { have = false; last = 0; return; }
-        int w = mc.displayWidth, h = mc.displayHeight;
+        Framebuffer main = mc.getFramebuffer();
+        int w = main.framebufferTextureWidth, h = main.framebufferTextureHeight;
         long now = System.nanoTime();
         float dt = last == 0 ? 0.016f : (now - last) / 1.0e9f;
         last = now;
-        dt = Math.max(0.001f, Math.min(0.1f, dt));
+        dt = Math.max(0.0005f, Math.min(0.1f, dt));
 
-        float dy = MathHelper.wrapAngleTo180_float(mc.thePlayer.rotationYaw - prevYaw);
-        float dp = mc.thePlayer.rotationPitch - prevPitch;
-        prevYaw = mc.thePlayer.rotationYaw;
-        prevPitch = mc.thePlayer.rotationPitch;
-
-        float s = f("Strength");
-        if (b("Adaptive (blur only when turning)")) {
-            float target = Math.min(1f, (Math.abs(dy) + Math.abs(dp)) / 3f);
-            smooth += (target - smooth) * 0.35f;
-            s *= smooth;
-        }
-
-        if (tex == 0 || w != tw || h != th) {
-            if (tex != 0) GL11.glDeleteTextures(tex);
-            tex = GL11.glGenTextures();
-            GlStateManager.bindTexture(tex);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGB, w, h, 0, GL11.GL_RGB, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-            tw = w; th = h;
+        if (accum == null || accum.framebufferTextureWidth != w || accum.framebufferTextureHeight != h) {
+            if (accum != null) accum.deleteFramebuffer();
+            accum = new Framebuffer(w, h, false);
+            accum.setFramebufferFilter(9729);
             have = false;
         }
+        float keep = (float) Math.pow(f("Strength"), dt * 60f); // weight of the history this frame
 
-        if (have && s > 0.01f) {
-            float a = (float) Math.pow(s, dt * 60f); // same look at any frame rate
-            GlStateManager.matrixMode(5889);
-            GlStateManager.pushMatrix();
-            GlStateManager.loadIdentity();
-            GlStateManager.ortho(0, w, h, 0, -1, 1);
-            GlStateManager.matrixMode(5888);
-            GlStateManager.pushMatrix();
-            GlStateManager.loadIdentity();
-            GlStateManager.disableDepth();
-            GlStateManager.disableLighting();
-            GlStateManager.disableAlpha();
-            GlStateManager.enableTexture2D();
-            GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-            GlStateManager.bindTexture(tex);
-            GlStateManager.color(1f, 1f, 1f, a);
-            Tessellator t = Tessellator.getInstance();
-            WorldRenderer wr = t.getWorldRenderer();
-            wr.begin(7, DefaultVertexFormats.POSITION_TEX);
-            wr.pos(0, h, 0).tex(0, 0).endVertex();
-            wr.pos(w, h, 0).tex(1, 0).endVertex();
-            wr.pos(w, 0, 0).tex(1, 1).endVertex();
-            wr.pos(0, 0, 0).tex(0, 1).endVertex();
-            t.draw();
-            GlStateManager.matrixMode(5889);
-            GlStateManager.popMatrix();
-            GlStateManager.matrixMode(5888);
-            GlStateManager.popMatrix();
-            GlStateManager.enableDepth();
-            GlStateManager.enableAlpha();
-            GlStateManager.color(1f, 1f, 1f, 1f);
-        }
+        GlStateManager.matrixMode(5889);
+        GlStateManager.pushMatrix();
+        GlStateManager.loadIdentity();
+        GlStateManager.ortho(0, w, 0, h, -1, 1);
+        GlStateManager.matrixMode(5888);
+        GlStateManager.pushMatrix();
+        GlStateManager.loadIdentity();
+        GlStateManager.disableDepth();
+        GlStateManager.disableLighting();
+        GlStateManager.disableAlpha();
+        GlStateManager.enableTexture2D();
 
-        GlStateManager.bindTexture(tex);
-        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
-        have = true;
+        accum.bindFramebuffer(true);
+        if (!have) { quad(w, h, main.framebufferTexture, 1f, false); have = true; }
+        else quad(w, h, main.framebufferTexture, 1f - keep, true);
+
+        main.bindFramebuffer(true);
+        quad(w, h, accum.framebufferTexture, 1f, false);
+
+        GlStateManager.matrixMode(5889);
+        GlStateManager.popMatrix();
+        GlStateManager.matrixMode(5888);
+        GlStateManager.popMatrix();
+        GlStateManager.enableDepth();
+        GlStateManager.enableAlpha();
+        GlStateManager.disableBlend();
+        GlStateManager.color(1f, 1f, 1f, 1f);
     }
 }

@@ -310,13 +310,14 @@ public final class Draw {
     public static void scissorOff() { GL11.glDisable(GL11.GL_SCISSOR_TEST); }
 
     public static void panel(float x, float y, float w, float h) {
-        roundRect(x, y, w, h, 6, 0xF2121216);
-        roundOutline(x, y, w, h, 6, 0xFF2A2A30, 1f);
+        roundRect(x, y, w, h, 8, 0xA60C0C12);
+        roundOutline(x, y, w, h, 8, 0x38FFFFFF, 1f);
     }
 
     public static void flat(float x, float y, float w, float h, int fill) {
-        roundRect(x, y, w, h, 3, fill);
-        roundOutline(x, y, w, h, 3, 0xFF3C3C44, 1f);
+        int a = Math.min(fill >>> 24, 0xC8);
+        roundRect(x, y, w, h, 4, (a << 24) | (fill & 0xFFFFFF));
+        roundOutline(x, y, w, h, 4, 0x2EFFFFFF, 1f);
     }
 
     public static void centeredScaled(String s, float cx, float y, float scale, int c) {

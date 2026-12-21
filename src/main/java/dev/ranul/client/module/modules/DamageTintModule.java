@@ -30,6 +30,7 @@ public class DamageTintModule extends Module {
 
     public DamageTintModule() {
         super("Damage Tint & Hit Color", "Screen tint when hurt and a custom hit flash colour on players", false, false, 0, 0);
+        group = "1.7 Visuals";
         toggle("Screen tint", true);
         color("Tint colour", 0);
         slider("Tint opacity", 0.45f, 0.1f, 0.9f, 0.05f);

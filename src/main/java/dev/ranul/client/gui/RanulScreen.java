@@ -31,7 +31,7 @@ public abstract class RanulScreen extends GuiScreen {
             Draw.background(width, height, mx, my);
         } else {
             if (opaque()) Draw.gradient(0, 0, width, height, 0xFF0B0B10, 0xFF150F1F);
-            else Draw.gradient(0, 0, width, height, 0xC00A0614, 0xDD14061E);
+            else Draw.gradient(0, 0, width, height, 0x4A000000, 0x78000000);
         }
     }
 

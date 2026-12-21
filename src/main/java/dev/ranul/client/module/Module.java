@@ -13,6 +13,7 @@ public abstract class Module {
     public final boolean defaultOn;
     public final float defX, defY;
     public boolean enabled;
+    public String group; // modules that share a group are shown together in one card (e.g. 1.7 Visuals)
     public float x, y, scale = 1f; // x, y are fractions of the scaled screen
     public int w = 60, h = 14;     // size from the last render, unscaled
 

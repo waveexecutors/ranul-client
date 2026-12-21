@@ -3,6 +3,7 @@ package dev.ranul.client.gui;
 import dev.ranul.client.RanulClient;
 import dev.ranul.client.module.Module;
 import dev.ranul.client.module.ModuleManager;
+import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.input.Mouse;
 
 import java.io.IOException;
@@ -17,22 +18,31 @@ public class HudEditorGui extends RanulScreen {
 
     @Override protected boolean opaque() { return false; }
 
+    private boolean showHelp = true, showBoxes = true;
+
     @Override
     public void initGui() {
         btns.clear();
         final HudEditorGui self = this;
-        float cx = width / 2f, cy = height / 2f;
-        btns.add(Btn.icon(cx - 86, cy, 30, Btn.ICON_EMOTE, new Runnable() {
+        float cx = width / 2f, cy = height / 2f + 22;
+        Btn emote = Btn.flat(cx - 112, cy, 30, 30, null, new Runnable() {
             public void run() { mc.displayGuiScreen(new EmoteWheelGui(self)); }
-        }));
-        Btn mods = new Btn(cx - 50, cy - 15, 100, 30, "MODS", new Runnable() {
+        });
+        emote.glyph = "emote";
+        Btn mods = Btn.flat(cx - 76, cy, 152, 30, "MODS", new Runnable() {
             public void run() { mc.displayGuiScreen(new ModsGui(self)); }
         });
-        mods.accent = Draw.ACCENT;
-        btns.add(mods);
-        btns.add(Btn.icon(cx + 86, cy, 30, Btn.ICON_COSMETIC, new Runnable() {
+        mods.fill = 0xA03B82F6;
+        Btn shirt = Btn.flat(cx + 82, cy, 30, 30, null, new Runnable() {
             public void run() { mc.displayGuiScreen(new CosmeticsGui(self)); }
-        }));
+        });
+        shirt.glyph = "shirt";
+        btns.add(emote); btns.add(mods); btns.add(shirt);
+        Btn help = Btn.flat(6, height - 30, 24, 24, null, new Runnable() { public void run() { showHelp = !showHelp; } });
+        help.glyph = "help";
+        Btn eye = Btn.flat(36, height - 30, 24, 24, null, new Runnable() { public void run() { showBoxes = !showBoxes; } });
+        eye.glyph = "eye";
+        btns.add(help); btns.add(eye);
     }
 
     private Module moduleAt(int mx, int my) {
@@ -55,6 +65,7 @@ public class HudEditorGui extends RanulScreen {
             if (!m.hud || !m.enabled) continue;
             float x = m.px(width), y = m.py(height), w = m.w * m.scale, h = m.h * m.scale;
             boolean on = m == hover;
+            if (!showBoxes && !on) continue;
             Draw.roundOutline(x - 2, y - 2, w + 4, h + 4, 4, on ? 0xFFFFFFFF : 0x99FF14D2, on ? 1.6f : 1f);
         }
         if (hover != null) {
@@ -62,9 +73,18 @@ public class HudEditorGui extends RanulScreen {
             Draw.glass(mx + 8, my + 8, dev.ranul.client.gui.Fonts.width(tip) + 10, 16, 5, 0f, 0);
             Draw.text(tip, mx + 13, my + 12, 0xFFFFFFFF);
         }
+        float cx = width / 2f, cy = height / 2f;
+        Draw.image(Draw.LOGO, cx - 32, cy - 78, 64, 64, 0xFFFFFFFF);
+        float tw = Fonts.width("RANUL") * 1.5f + 6 + Fonts.width("CLIENT") * 1.5f;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(cx - tw / 2f, cy - 8, 0);
+        GlStateManager.scale(1.5f, 1.5f, 1f);
+        Draw.text("RANUL", 0, 0, 0xFFFFFFFF);
+        Draw.text("CLIENT", Fonts.width("RANUL") + 4, 0, 0xFFC8D8FF);
+        GlStateManager.popMatrix();
         drawButtons(mx, my);
-        Draw.centered("Drag modules to move them  -  scroll over one to resize  -  right shift or esc to close",
-                width / 2f, height - 16, 0xFFB0A0D0);
+        if (showHelp) Draw.centered("Drag modules to move them  -  scroll over one to resize  -  right shift or esc to close",
+                width / 2f, height - 16, 0xFFB8B8C8);
     }
 
     @Override

@@ -38,6 +38,7 @@ public class RanulClient {
         ModuleManager.init();
         CosmeticManager.init();
         dev.ranul.client.emote.Emotes.loadAsync();
+        dev.ranul.client.net.RemoteManager.start();
         MinecraftForge.EVENT_BUS.register(new ClientEvents());
         Display.setTitle("ranuL Client " + VERSION + " (1.8.9)");
         LOG.info("ranuL Client {} loaded", VERSION);

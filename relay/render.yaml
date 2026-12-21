@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: ranul-relay
+    runtime: node
+    plan: free
+    rootDir: relay
+    startCommand: node server.js

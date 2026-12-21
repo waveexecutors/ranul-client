@@ -133,12 +133,21 @@ public final class EmoteManager {
      * Replaces the vanilla player model for the frame.
      */
     public static void renderOwn(EntityPlayer p, double x, double y, double z, float pt) {
+        draw(p, x, y, z, pt, current, elapsedTicks());
+        if (Minecraft.getMinecraft().currentScreen == null) Nametag.renderSelf(p, x, y, z);
+    }
+
+    /** Draws another ranuL user as the emoting skeleton (cosmetics are set up by the caller). */
+    public static void renderOther(EntityPlayer p, double x, double y, double z, float pt, int id, float ticks) {
+        draw(p, x, y, z, pt, id, ticks);
+    }
+
+    private static void draw(EntityPlayer p, double x, double y, double z, float pt, int id, float ticks) {
         Minecraft mc = Minecraft.getMinecraft();
         boolean slim = p instanceof AbstractClientPlayer && "slim".equals(((AbstractClientPlayer) p).getSkinType());
         Bobj.Rig rig = rig(slim, false);
         if (rig == null) return;
-        float ticks = elapsedTicks();
-        pose(rig, current, ticks);
+        pose(rig, id, ticks);
 
         rig.solve();
 
@@ -155,8 +164,6 @@ public final class EmoteManager {
         float time = (System.currentTimeMillis() % 100000L) / 1000f;
         CosmeticManager.renderOnRig(rig, time, 0f);
         GlStateManager.popMatrix();
-
-        if (mc.currentScreen == null) Nametag.renderSelf(p, x, y, z);
     }
 
     private EmoteManager() {}

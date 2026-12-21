@@ -29,6 +29,8 @@ public final class Config {
         public int[] emoteSlots = {0, 1, 2, 3, 4, 5, 6, 7};
         public boolean perfCull, perfIdle, perfNoFlames;
         public int savedRenderDistance = 12;
+        public boolean share = true;
+        public String relayUrl = "https://ranul-relay.onrender.com";
         public String cape = "";
         public String bandana = "";
         public Set<String> cosmetics = new LinkedHashSet<String>();

@@ -245,6 +245,7 @@ public class CosmeticsGui extends RanulScreen {
         Draw.spaced("ranuL+  free", c, py + 38, 0xFFFF7AE6);
         toggleBar(cx() + 6, py + 58, cwid() - 12, "Nametag", Config.data.nametag, mx, my);
         toggleBar(cx() + 6, py + 80, cwid() - 12, "Show my nametag (F5)", Config.data.ownNametag, mx, my);
+        toggleBar(cx() + 6, py + 168, cwid() - 12, "Share with other ranuL users", Config.data.share, mx, my);
         Draw.centered("Badge colour", c, py + 110, 0xFFD0D0D8);
         for (int i = 0; i < Nametag.COLORS.length; i++) {
             float sx = swatchX(i), sy = py + 132;
@@ -320,6 +321,7 @@ public class CosmeticsGui extends RanulScreen {
         } else if (tab == 4) {
             if (in(mx, my, cx() + 6, py + 58, cwid() - 12, 15)) { Config.data.nametag = !Config.data.nametag; Config.save(); return; }
             if (in(mx, my, cx() + 6, py + 80, cwid() - 12, 15)) { Config.data.ownNametag = !Config.data.ownNametag; Config.save(); return; }
+            if (in(mx, my, cx() + 6, py + 168, cwid() - 12, 15)) { Config.data.share = !Config.data.share; Config.save(); return; }
             for (int i = 0; i < Nametag.COLORS.length; i++) {
                 float ddx = mx - swatchX(i), ddy = my - (py + 132);
                 if (ddx * ddx + ddy * ddy <= 100) { Config.data.nametagColor = Nametag.COLORS[i]; Config.save(); return; }

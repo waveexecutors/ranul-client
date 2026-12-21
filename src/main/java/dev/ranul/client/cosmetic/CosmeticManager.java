@@ -103,7 +103,17 @@ public final class CosmeticManager {
     public static float[] capeFaceUV(String key) { capeTexture(key); return CAPE_UV.get(key); }
     public static ResourceLocation capeTextureOf(String key) { return key == null || key.isEmpty() ? null : capeTexture(key); }
 
-    public static boolean enabled(String id) { return Config.data.cosmetics.contains(id); }
+    // while another ranuL user is drawn, their loadout replaces yours
+    private static java.util.Set<String> ovrCos;
+    private static String ovrCape, ovrBandana;
+
+    public static void useLoadout(java.util.Set<String> cos, String cape, String bandana) { ovrCos = cos; ovrCape = cape; ovrBandana = bandana; }
+    public static void useOwnLoadout() { ovrCos = null; ovrCape = null; ovrBandana = null; }
+    private static java.util.Set<String> cosSet() { return ovrCos != null ? ovrCos : Config.data.cosmetics; }
+    private static String capeKey() { return ovrCos != null ? ovrCape : Config.data.cape; }
+    private static String bandanaKey() { return ovrCos != null ? ovrBandana : Config.data.bandana; }
+
+    public static boolean enabled(String id) { return cosSet().contains(id); }
 
     public static void toggle(String id) {
         if (!Config.data.cosmetics.remove(id)) Config.data.cosmetics.add(id);
@@ -202,7 +212,7 @@ public final class CosmeticManager {
     }
 
     private static void cape(float time, float speed, boolean sneaking) {
-        String n = Config.data.cape;
+        String n = capeKey();
         if (n == null || n.isEmpty()) return;
         ResourceLocation t = capeTexture(n);
         if (t == null) return;
@@ -228,7 +238,7 @@ public final class CosmeticManager {
 
     /** Draws all enabled cosmetics on a player. x, y, z are the player's feet relative to the camera. */
     public static void render(EntityPlayer p, double x, double y, double z, float pt) {
-        if (Config.data.cosmetics.isEmpty() && (Config.data.cape == null || Config.data.cape.isEmpty())) return;
+        if (cosSet().isEmpty() && (capeKey() == null || capeKey().isEmpty())) return;
         float time = (System.currentTimeMillis() % 100000L) / 1000f;
         float yawOff = lerp(p.prevRenderYawOffset, p.renderYawOffset, pt);
         float headYaw = MathHelper.wrapAngleTo180_float(lerp(p.prevRotationYawHead, p.rotationYawHead, pt) - yawOff);
@@ -307,8 +317,8 @@ public final class CosmeticManager {
      * rig's space (feet origin, y up, front +z). Cape and wings follow the body, the rest follows the head bone.
      */
     public static void renderOnRig(dev.ranul.client.emote.Bobj.Rig rig, float time, float speed) {
-        boolean cape = Config.data.cape != null && !Config.data.cape.isEmpty();
-        if (!cape && Config.data.cosmetics.isEmpty()) return;
+        boolean cape = capeKey() != null && !capeKey().isEmpty();
+        if (!cape && cosSet().isEmpty()) return;
         beginState();
         if (cape || enabled("wings")) {
             GlStateManager.pushMatrix();
@@ -369,7 +379,7 @@ public final class CosmeticManager {
     }
 
     private static void bandana(float time, float speed) {
-        String skin = Config.data.bandana;
+        String skin = bandanaKey();
         if (skin != null && !skin.isEmpty()) {
             ResourceLocation tex = bandanaTexture(skin);
             if (tex != null) { bandanaSkin(tex, time, speed); return; }

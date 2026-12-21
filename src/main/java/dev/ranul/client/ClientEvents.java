@@ -47,6 +47,7 @@ public class ClientEvents {
         ModuleManager.tick();
         EmoteManager.tick();
         dev.ranul.client.gui.Perf.tick();
+        dev.ranul.client.net.RemoteManager.tick();
     }
 
     @SubscribeEvent
@@ -132,8 +133,38 @@ public class ClientEvents {
         return p == mc.thePlayer && mc.currentScreen == null; // skips the inventory preview
     }
 
+    /** Another ranuL user's emote id and its time, or null when they are not emoting. */
+    private float[] remoteEmote(dev.ranul.client.net.RemoteManager.Remote r) {
+        if (r.emote < 0 || !dev.ranul.client.emote.Emotes.ready) return null;
+        dev.ranul.client.emote.Emotes.Emote em = dev.ranul.client.emote.Emotes.get(r.emote);
+        if (em == null) return null;
+        float t = (System.currentTimeMillis() - r.emoteStart) / 50f;
+        if (!em.looping && t > em.duration + 8) return null;
+        return new float[]{r.emote, t};
+    }
+
+    private void remoteRender(RenderPlayerEvent.Pre e, dev.ranul.client.net.RemoteManager.Remote r) {
+        EntityPlayer p = e.entityPlayer;
+        double[] f = feet(p, e.partialRenderTick);
+        CosmeticManager.useLoadout(r.cosmetics, r.cape, r.bandana);
+        try {
+            float[] em = remoteEmote(r);
+            if (em != null) {
+                dev.ranul.client.emote.EmoteManager.renderOther(p, f[0], f[1], f[2], e.partialRenderTick, (int) em[0], em[1]);
+                e.setCanceled(true);
+            }
+        } finally {
+            CosmeticManager.useOwnLoadout();
+        }
+    }
+
     @SubscribeEvent
     public void onPlayerPre(RenderPlayerEvent.Pre e) {
+        if (e.entityPlayer != mc.thePlayer) {
+            dev.ranul.client.net.RemoteManager.Remote r = dev.ranul.client.net.RemoteManager.get(e.entityPlayer);
+            if (r != null) remoteRender(e, r);
+            return;
+        }
         DamageTintModule dt = ModuleManager.get(DamageTintModule.class);
         if (dt != null) dt.install(e.renderer);
         if (!isWorldRender(e.entityPlayer) || !EmoteManager.active()) return;
@@ -145,6 +176,17 @@ public class ClientEvents {
     @SubscribeEvent
     public void onPlayerPost(RenderPlayerEvent.Post e) {
         EntityPlayer p = e.entityPlayer;
+        if (p != mc.thePlayer) {
+            dev.ranul.client.net.RemoteManager.Remote r = dev.ranul.client.net.RemoteManager.get(p);
+            if (r == null) return;
+            double[] f = feet(p, e.partialRenderTick);
+            if (remoteEmote(r) == null) { // emoting players already got their cosmetics with the skeleton
+                CosmeticManager.useLoadout(r.cosmetics, r.cape, r.bandana);
+                try { CosmeticManager.render(p, f[0], f[1], f[2], e.partialRenderTick); } finally { CosmeticManager.useOwnLoadout(); }
+            }
+            if (r.nametag) dev.ranul.client.cosmetic.Nametag.renderBadge(p, f[0], f[1], f[2], r.color);
+            return;
+        }
         if (!isWorldRender(p)) return;
         double[] f = feet(p, e.partialRenderTick);
         CosmeticManager.render(p, f[0], f[1], f[2], e.partialRenderTick);

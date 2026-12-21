@@ -50,5 +50,28 @@ public final class Nametag {
         GlStateManager.popMatrix();
     }
 
+    /** Small ranuL+ badge above another ranuL user's vanilla nametag. */
+    public static void renderBadge(EntityPlayer p, double x, double y, double z, int color) {
+        Minecraft mc = Minecraft.getMinecraft();
+        RenderManager rm = mc.getRenderManager();
+        GlStateManager.pushMatrix();
+        GlStateManager.translate((float) x, (float) y + p.height + 0.85f - (p.isSneaking() ? 0.25f : 0f), (float) z);
+        GlStateManager.rotate(-rm.playerViewY, 0f, 1f, 0f);
+        GlStateManager.rotate(rm.playerViewX, 1f, 0f, 0f);
+        GlStateManager.scale(-0.025f, -0.025f, 0.025f);
+        GlStateManager.disableLighting();
+        GlStateManager.depthMask(false);
+        GlStateManager.disableDepth();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        Draw.roundRect(-8, -2, 16, 14, 3, 0x60000000);
+        Draw.image(Draw.LOGO, -5.5f, -0.5f, 11, 11, 0xFF000000 | color);
+        GlStateManager.enableDepth();
+        GlStateManager.depthMask(true);
+        GlStateManager.enableLighting();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.popMatrix();
+    }
+
     private Nametag() {}
 }

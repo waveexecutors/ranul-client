@@ -50,6 +50,36 @@ public final class Nametag {
         GlStateManager.popMatrix();
     }
 
+    /** Full nametag (badge + name) for another ranuL user whose vanilla model, and so vanilla tag, was replaced by an emote. */
+    public static void renderFull(EntityPlayer p, double x, double y, double z, int color, boolean badgeOn) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (p.isInvisible() || p.getDistanceSqToEntity(mc.getRenderViewEntity()) > 64 * 64) return;
+        RenderManager rm = mc.getRenderManager();
+        FontRenderer fr = mc.fontRendererObj;
+        String name = p.getDisplayName().getFormattedText();
+        int textW = fr.getStringWidth(name), badge = badgeOn ? 11 : 0, total = badge + (badgeOn ? 3 : 0) + textW;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate((float) x, (float) y + p.height + 0.5f - (p.isSneaking() ? 0.25f : 0f), (float) z);
+        GL11.glNormal3f(0f, 1f, 0f);
+        GlStateManager.rotate(-rm.playerViewY, 0f, 1f, 0f);
+        GlStateManager.rotate(rm.playerViewX, 1f, 0f, 0f);
+        GlStateManager.scale(-0.025f, -0.025f, 0.025f);
+        GlStateManager.disableLighting();
+        GlStateManager.depthMask(false);
+        GlStateManager.disableDepth();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        float left = -total / 2f;
+        Draw.roundRect(left - 3, -2, total + 6, 13, 3, 0x60000000);
+        if (badgeOn) Draw.image(Draw.LOGO, left, -1, badge, badge, 0xFF000000 | color);
+        fr.drawString(name, (int) (left + (badgeOn ? badge + 3 : 0)), 1, 0xFFFFFFFF);
+        GlStateManager.enableDepth();
+        GlStateManager.depthMask(true);
+        GlStateManager.enableLighting();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.popMatrix();
+    }
+
     /** Small ranuL+ badge above another ranuL user's vanilla nametag. */
     public static void renderBadge(EntityPlayer p, double x, double y, double z, int color) {
         Minecraft mc = Minecraft.getMinecraft();

@@ -151,6 +151,7 @@ public class ClientEvents {
             float[] em = remoteEmote(r);
             if (em != null) {
                 dev.ranul.client.emote.EmoteManager.renderOther(p, f[0], f[1], f[2], e.partialRenderTick, (int) em[0], em[1]);
+                dev.ranul.client.cosmetic.Nametag.renderFull(p, f[0], f[1], f[2], r.color, r.nametag);
                 e.setCanceled(true);
             }
         } finally {
@@ -184,7 +185,7 @@ public class ClientEvents {
                 CosmeticManager.useLoadout(r.cosmetics, r.cape, r.bandana);
                 try { CosmeticManager.render(p, f[0], f[1], f[2], e.partialRenderTick); } finally { CosmeticManager.useOwnLoadout(); }
             }
-            if (r.nametag) dev.ranul.client.cosmetic.Nametag.renderBadge(p, f[0], f[1], f[2], r.color);
+            if (r.nametag && remoteEmote(r) == null) dev.ranul.client.cosmetic.Nametag.renderBadge(p, f[0], f[1], f[2], r.color);
             return;
         }
         if (!isWorldRender(p)) return;

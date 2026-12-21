@@ -27,7 +27,7 @@ import java.util.HashSet;
  *
  * Slots last SLOT ticks (a multiple of the server's 3 tick entity update interval). Frames start with a high slot:
  *   emote: 1 0 | id(6 bits, 63 = stop) | parity                        (9 slots, about 2.7 s)
- *   data:  1 1 | type(1) | payload | parity     type 0 = cosmetics+cape (9 bits), type 1 = bandana+nametag (8 bits)
+ *   data:  1 1 | cosmetics(4) cape(10) bandana(4) nametag(1) colour(3) | 2 parity bits   (27 slots, about 8 s)
  * Emotes jump the queue; the loadout is repeated every 30 s and answered when a new ranuL user is seen.
  */
 public final class RemoteManager {
@@ -77,6 +77,8 @@ public final class RemoteManager {
         return x == s.get(from + n);
     }
 
+    private static final int DATA_BITS = 22; // cosmetics 4, cape 10, bandana 4, nametag 1, colour 3
+
     private static void receive(EntityPlayer p) {
         UUID id = p.getUniqueID();
         Rx rx = RX.get(id);
@@ -90,19 +92,17 @@ public final class RemoteManager {
         if (now < rx.t0 + 3 + SLOT * rx.s.size()) return;
         rx.s.add(v);
         List<Boolean> s = rx.s;
-        int total = -1;
-        if (s.size() >= 2) {
-            if (!s.get(0)) { rx.receiving = false; rx.waitLow = true; return; }
-            if (!s.get(1)) total = 9;
-            else if (s.size() >= 3) total = 3 + (s.get(2) ? 8 : 9) + 1;
-        }
+        if (s.size() == 1 && !v) { rx.receiving = false; rx.waitLow = true; return; }
+        int total = s.size() < 2 ? -1 : (!s.get(1) ? 9 : 2 + DATA_BITS + 2);
         if (total < 0 || s.size() < total) return;
         rx.receiving = false;
         rx.waitLow = true;
-        if (total == 9 && !s.get(1)) {
+        if (!s.get(1)) {
             if (parityOk(s, 2, 6)) applyEmote(id, val(s, 2, 6));
-        } else if (parityOk(s, 2, total - 3)) {
-            applyData(id, s.get(2), val(s, 3, total - 4));
+        } else {
+            boolean even = false, odd = false;
+            for (int i = 0; i < DATA_BITS; i++) { if ((i & 1) == 0) even ^= s.get(2 + i); else odd ^= s.get(2 + i); }
+            if (even == s.get(2 + DATA_BITS) && odd == s.get(3 + DATA_BITS)) applyData(id, val(s, 2, DATA_BITS));
         }
     }
 
@@ -120,21 +120,17 @@ public final class RemoteManager {
         r.emoteStart = System.currentTimeMillis();
     }
 
-    private static void applyData(UUID id, boolean typeB, int v) {
+    private static void applyData(UUID id, int v) {
         Remote r = remote(id);
-        if (!typeB) {
-            int cape = v & 31, flags = v >> 5;
-            r.cosmetics.clear();
-            for (int i = 0; i < CosmeticManager.IDS.length; i++) if ((flags & (1 << (3 - i))) != 0) r.cosmetics.add(CosmeticManager.IDS[i]);
-            List<String[]> l = CosmeticManager.capeEntries();
-            r.cape = cape > 0 && cape < l.size() && l.get(cape)[0].startsWith("res:") ? l.get(cape)[0] : "";
-        } else {
-            int band = v >> 4, nt = (v >> 3) & 1, col = v & 7;
-            List<String[]> l = CosmeticManager.bandanaEntries();
-            r.bandana = band > 0 && band < l.size() ? l.get(band)[0] : "";
-            r.nametag = nt == 1;
-            r.color = Nametag.COLORS[Math.min(col, Nametag.COLORS.length - 1)];
-        }
+        int flags = v >> 18, cape = (v >> 8) & 1023, band = (v >> 4) & 15, nt = (v >> 3) & 1, col = v & 7;
+        r.cosmetics.clear();
+        for (int i = 0; i < CosmeticManager.IDS.length; i++) if ((flags & (1 << (3 - i))) != 0) r.cosmetics.add(CosmeticManager.IDS[i]);
+        List<String[]> cl = CosmeticManager.capeEntries();
+        r.cape = cape > 0 && cape < cl.size() && cl.get(cape)[0].startsWith("res:") ? cl.get(cape)[0] : "";
+        List<String[]> bl = CosmeticManager.bandanaEntries();
+        r.bandana = band > 0 && band < bl.size() ? bl.get(band)[0] : "";
+        r.nametag = nt == 1;
+        r.color = Nametag.COLORS[Math.min(col, Nametag.COLORS.length - 1)];
     }
 
     // ---------------------------------------------------------------- sending
@@ -150,18 +146,32 @@ public final class RemoteManager {
 
     private static void bits(List<Boolean> o, int v, int n) { for (int i = n - 1; i >= 0; i--) o.add(((v >> i) & 1) != 0); }
 
-    private static boolean[] frame(boolean emote, boolean typeB, int payload, int n) {
+    private static boolean[] emoteFrame(int id) {
         List<Boolean> o = new ArrayList<Boolean>();
         o.add(true);
-        o.add(!emote);
-        int from;
-        if (!emote) { o.add(typeB); }
-        from = o.size();
-        bits(o, payload, n);
+        o.add(false);
+        bits(o, id, 6);
         boolean x = false;
-        for (int i = from - (emote ? 0 : 1); i < o.size(); i++) x ^= o.get(i);
+        for (int i = 2; i < 8; i++) x ^= o.get(i);
         o.add(x);
         o.add(false); // gap so the next frame starts with a rising edge
+        return toArray(o);
+    }
+
+    private static boolean[] dataFrame(int payload) {
+        List<Boolean> o = new ArrayList<Boolean>();
+        o.add(true);
+        o.add(true);
+        bits(o, payload, DATA_BITS);
+        boolean even = false, odd = false;
+        for (int i = 0; i < DATA_BITS; i++) { if ((i & 1) == 0) even ^= o.get(2 + i); else odd ^= o.get(2 + i); }
+        o.add(even);
+        o.add(odd);
+        o.add(false);
+        return toArray(o);
+    }
+
+    private static boolean[] toArray(List<Boolean> o) {
         boolean[] a = new boolean[o.size()];
         for (int i = 0; i < a.length; i++) a[i] = o.get(i);
         return a;
@@ -173,13 +183,12 @@ public final class RemoteManager {
         for (int i = 0; i < CosmeticManager.IDS.length; i++) if (CosmeticManager.enabled(CosmeticManager.IDS[i])) flags |= 1 << (3 - i);
         int cape = 0, band = 0;
         List<String[]> cl = CosmeticManager.capeEntries();
-        for (int i = 1; i < cl.size() && i < 32; i++) if (cl.get(i)[0].equals(Config.data.cape) && cl.get(i)[0].startsWith("res:")) cape = i;
+        for (int i = 1; i < cl.size() && i < 1024; i++) if (cl.get(i)[0].equals(Config.data.cape) && cl.get(i)[0].startsWith("res:")) cape = i;
         List<String[]> bl = CosmeticManager.bandanaEntries();
         for (int i = 1; i < bl.size() && i < 16; i++) if (bl.get(i)[0].equals(Config.data.bandana)) band = i;
         int col = 0;
         for (int i = 0; i < Nametag.COLORS.length; i++) if (Nametag.COLORS[i] == Config.data.nametagColor) col = i;
-        QUEUE.add(frame(false, false, (flags << 5) | cape, 9));
-        QUEUE.add(frame(false, true, (band << 4) | ((Config.data.nametag ? 1 : 0) << 3) | col, 8));
+        QUEUE.add(dataFrame((flags << 18) | (cape << 8) | (band << 4) | ((Config.data.nametag ? 1 : 0) << 3) | col));
         nextLook = System.currentTimeMillis() + 30000;
     }
 
@@ -210,7 +219,7 @@ public final class RemoteManager {
         if (e != lastEmote) { lastEmote = e; emoteReq = e < 0 ? STOP : Math.min(62, e); }
 
         if (active == null) {
-            if (emoteReq != -2) { active = frame(true, false, emoteReq, 6); emoteReq = -2; }
+            if (emoteReq != -2) { active = emoteFrame(emoteReq); emoteReq = -2; }
             else if (!QUEUE.isEmpty()) active = QUEUE.poll();
             if (active == null) return;
             idx = 0;

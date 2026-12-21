@@ -187,7 +187,30 @@ public final class CosmeticManager {
         return out;
     }
 
-    private static final java.util.Map<String, ResourceLocation> CAPES = new java.util.HashMap<String, ResourceLocation>();
+    /** Cape texture with mipmaps so distant capes stay clean instead of shimmering. Pixel art keeps hard edges when close. */
+    private static final class CapeTexture extends net.minecraft.client.renderer.texture.AbstractTexture {
+        private final BufferedImage img;
+        CapeTexture(BufferedImage img) { this.img = img; }
+        @Override public void loadTexture(net.minecraft.client.resources.IResourceManager rm) {
+            deleteGlTexture();
+            net.minecraft.client.renderer.texture.TextureUtil.uploadTextureImageAllocate(getGlTextureId(), img, false, false);
+            GlStateManager.bindTexture(getGlTextureId());
+            org.lwjgl.opengl.GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, img.getWidth() <= 128 ? GL11.GL_NEAREST : GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP);
+        }
+    }
+
+    // least recently used cape textures are freed, there are hundreds of capes
+    private static final java.util.Map<String, ResourceLocation> CAPES = new java.util.LinkedHashMap<String, ResourceLocation>(64, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, ResourceLocation> e) {
+            if (size() <= 96) return false;
+            if (e.getValue() != null) Minecraft.getMinecraft().getTextureManager().deleteTexture(e.getValue());
+            return true;
+        }
+    };
     private static final java.util.Map<String, float[]> CAPE_UV = new java.util.HashMap<String, float[]>();
 
     private static ResourceLocation capeTexture(String name) {
@@ -199,11 +222,12 @@ public final class CosmeticManager {
                 int w = img.getWidth(), h = img.getHeight();
                 // outer face of the cape: 22x17 (OptiFine) layout or the 64x32 vanilla layout
                 float[] uv;
-                if (name.startsWith("res:") && w * 17 == h * 22) uv = new float[]{16f / 352f, 0f, 186f / 352f, 1f}; // bundled atlas
+                if (w * 8 == h * 5) uv = new float[]{0f, 0f, 1f, 1f};                              // pre-cropped face (bundled HD capes)
+                else if (name.startsWith("res:") && w * 17 == h * 22) uv = new float[]{16f / 352f, 0f, 186f / 352f, 1f}; // bundled atlas
                 else if (w * 17 == h * 22) uv = new float[]{1f / 22, 1f / 17, 11f / 22, 1f};   // OptiFine 22x17
                 else uv = new float[]{1f / 64, 1f / 32, 11f / 64, 17f / 32};                      // vanilla 64x32
-                loc = Minecraft.getMinecraft().getTextureManager()
-                        .getDynamicTextureLocation("ranul_cape_" + Math.abs(name.hashCode()), new DynamicTexture(img));
+                loc = new ResourceLocation("ranul", "capes/" + Math.abs(name.hashCode()));
+                Minecraft.getMinecraft().getTextureManager().loadTexture(loc, new CapeTexture(img));
                 CAPE_UV.put(name, uv);
             }
         } catch (Exception ignored) { }
@@ -218,8 +242,6 @@ public final class CosmeticManager {
         if (t == null) return;
         float[] uv = CAPE_UV.get(n);
         Minecraft.getMinecraft().getTextureManager().bindTexture(t);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         GlStateManager.pushMatrix();
         GlStateManager.translate(0f, sneaking ? 0.05f : 0.015f, 0.135f);
         GlStateManager.rotate(6f + speed * 28f + MathHelper.sin(time * 2f) * 2f, 1, 0, 0);
@@ -345,7 +367,7 @@ public final class CosmeticManager {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         Tessellator t = Tessellator.getInstance();
         WorldRenderer wr = t.getWorldRenderer();
-        float h = 0.29f, y1 = -0.45f, y2 = -0.295f; // hugs the 0.28 hat layer
+        float h = 0.29f, y1 = -0.49f, y2 = -0.26f; // hugs the 0.28 hat layer; cell is 200x80 so 0.58 wide needs ~0.23 tall
         float[][] corners = {{-h, -h}, {h, -h}, {h, h}, {-h, h}};
         // sides: front, right, back, left -> cell rows 0, 1, 2, 1 of the left column
         int[] rowOf = {0, 1, 2, 1};
@@ -368,11 +390,11 @@ public final class CosmeticManager {
             for (int i = 0; i < n; i++) {
                 float s0 = i / (float) n, s1 = (i + 1) / (float) n;
                 float[] p0 = tail(side, s0, time, speed), p1 = tail(side, s1, time, speed);
-                float hw = 0.055f;
-                wr.pos(p0[0] - hw, p0[1], p0[2]).tex(uBase + s0 * 0.5f, 0.875f).endVertex();
+                float hw = 0.085f;
+                wr.pos(p0[0] - hw, p0[1], p0[2]).tex(uBase + s0 * 0.5f, 0.75f).endVertex();
                 wr.pos(p0[0] + hw, p0[1], p0[2]).tex(uBase + s0 * 0.5f, 1.0f).endVertex();
                 wr.pos(p1[0] + hw, p1[1], p1[2]).tex(uBase + s1 * 0.5f, 1.0f).endVertex();
-                wr.pos(p1[0] - hw, p1[1], p1[2]).tex(uBase + s1 * 0.5f, 0.875f).endVertex();
+                wr.pos(p1[0] - hw, p1[1], p1[2]).tex(uBase + s1 * 0.5f, 0.75f).endVertex();
             }
             t.draw();
         }

@@ -5,6 +5,8 @@ import dev.ranul.client.cosmetic.CosmeticManager;
 import dev.ranul.client.cosmetic.Nametag;
 import dev.ranul.client.emote.Emotes;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiTextField;
+import java.util.ArrayList;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Mouse;
 
@@ -18,6 +20,17 @@ public class CosmeticsGui extends RanulScreen {
     private float px, py, pw, ph;
     private int tab, selSlot, capeScroll, bandScroll, emoScroll, hoverEmote = -1, previewEmote = -1;
     private String hoverName = "";
+    private GuiTextField capeSearch;
+
+    /** Capes matching the search box. "No cape" is always first. */
+    private List<String[]> capeList() {
+        List<String[]> all = CosmeticManager.capeEntries();
+        String q = capeSearch == null ? "" : capeSearch.getText().trim().toLowerCase();
+        if (q.isEmpty()) return all;
+        List<String[]> out = new ArrayList<String[]>();
+        for (int i = 0; i < all.size(); i++) if (i == 0 || all.get(i)[1].toLowerCase().contains(q)) out.add(all.get(i));
+        return out;
+    }
 
     public CosmeticsGui(GuiScreen parent) { super(parent); }
 
@@ -29,6 +42,10 @@ public class CosmeticsGui extends RanulScreen {
         px = (width - pw) / 2f;
         py = (height - ph) / 2f;
         btns.add(Btn.square(px + pw - 22, py + 8, 14, 0, "X", this::back));
+        String keep = capeSearch == null ? "" : capeSearch.getText();
+        capeSearch = new GuiTextField(1, mc.fontRendererObj, (int) (px + SIDE + 12 + (pw - SIDE - DW - 36) - 112), (int) py + 8, 104, 12);
+        capeSearch.setMaxStringLength(20);
+        capeSearch.setText(keep);
         for (int i = 0; i < TABS.length; i++) {
             final int t = i;
             btns.add(Btn.flat(px + 8, py + 40 + i * 20, SIDE - 8, 16, TABS[i], () -> tab = t));
@@ -121,7 +138,7 @@ public class CosmeticsGui extends RanulScreen {
     private float capeY(int i) { return areaTop() + 2 + (i / CC - capeScroll) * (CCH + 4); }
 
     private void drawCapes(int mx, int my) {
-        List<String[]> l = CosmeticManager.capeEntries();
+        List<String[]> l = capeList();
         int rows = (l.size() + CC - 1) / CC;
         int visible = Math.max(1, (int) ((areaBottom() - areaTop()) / (CCH + 4)));
         capeScroll = Math.max(0, Math.min(Math.max(0, rows - visible), capeScroll));
@@ -147,7 +164,9 @@ public class CosmeticsGui extends RanulScreen {
             if (hov) hoverName = l.get(i)[1];
         }
         Draw.scissorOff();
-        Draw.centered(hoverName.isEmpty() ? "Drop your own cape PNGs in .minecraft/ranul/capes" : hoverName,
+        capeSearch.drawTextBox();
+        if (capeSearch.getText().isEmpty() && !capeSearch.isFocused()) Draw.text("search capes...", capeSearch.xPosition + 4, capeSearch.yPosition + 2, 0xFF70707A);
+        Draw.centered(hoverName.isEmpty() ? l.size() - 1 + " capes  -  drop your own PNGs in .minecraft/ranul/capes" : hoverName,
                 cx() + cwid() / 2f, py + ph - 14, 0xFF70707A);
     }
 
@@ -272,7 +291,8 @@ public class CosmeticsGui extends RanulScreen {
                 if (in(mx, my, cardX(i) + 4, cardY(i) + 60, cardW() - 8, 15)) { CosmeticManager.toggle(CosmeticManager.IDS[i]); return; }
             }
         } else if (tab == 1) {
-            List<String[]> l = CosmeticManager.capeEntries();
+            capeSearch.mouseClicked(mx, my, button);
+            List<String[]> l = capeList();
             int visible = Math.max(1, (int) ((areaBottom() - areaTop()) / (CCH + 4)));
             for (int i = 0; i < l.size(); i++) {
                 int r = i / CC - capeScroll;
@@ -330,12 +350,21 @@ public class CosmeticsGui extends RanulScreen {
     }
 
     @Override
+    protected void keyTyped(char c, int key) throws IOException {
+        if (tab == 1 && capeSearch.isFocused() && key != 1) { capeSearch.textboxKeyTyped(c, key); capeScroll = 0; return; }
+        super.keyTyped(c, key);
+    }
+
+    @Override
+    public void updateScreen() { capeSearch.updateCursorCounter(); }
+
+    @Override
     public void handleMouseInput() throws IOException {
         super.handleMouseInput();
         int wheel = Mouse.getEventDWheel();
         if (wheel == 0) return;
         int d = (int) -Math.signum(wheel);
-        if (tab == 1) capeScroll += d;
+        if (tab == 1) capeScroll += d * 2;
         else if (tab == 2) bandScroll += d;
         else if (tab == 3) emoScroll += d;
     }

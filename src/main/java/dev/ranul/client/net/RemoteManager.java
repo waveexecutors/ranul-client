@@ -27,7 +27,7 @@ import java.util.HashSet;
  *
  * Slots last SLOT ticks (a multiple of the server's 3 tick entity update interval). Frames start with a high slot:
  *   emote: 1 0 | id(6 bits, 63 = stop) | parity                        (9 slots, about 2.7 s)
- *   data:  1 1 | cosmetics(4) cape(10) bandana(4) nametag(1) colour(3) | 2 parity bits   (27 slots, about 8 s)
+ *   data:  1 1 | cosmetics(4) cape(10) bandana(4) nametag(1) colour(3) | 4 parity bits   (29 slots, about 8.7 s)
  * Emotes jump the queue; the loadout is repeated every 30 s and answered when a new ranuL user is seen.
  */
 public final class RemoteManager {
@@ -47,9 +47,9 @@ public final class RemoteManager {
     // ---------------------------------------------------------------- receiving
 
     private static final class Rx {
-        boolean waitLow;
-        boolean receiving;
-        int t0;
+        boolean waitLow = true; // a player must be seen low first, so a constantly set bit is never read as data
+        boolean receiving, prev;
+        int t0, low;
         final List<Boolean> s = new ArrayList<Boolean>();
     }
 
@@ -77,34 +77,47 @@ public final class RemoteManager {
         return x == s.get(from + n);
     }
 
-    private static final int DATA_BITS = 22; // cosmetics 4, cape 10, bandana 4, nametag 1, colour 3
+    private static final int DATA_BITS = 22, PAR = 4; // cosmetics 4, cape 10, bandana 4, nametag 1, colour 3
 
     private static void receive(EntityPlayer p) {
         UUID id = p.getUniqueID();
         Rx rx = RX.get(id);
         if (rx == null) { rx = new Rx(); RX.put(id, rx); }
         boolean v = bit(p);
+        boolean was = rx.prev;
+        rx.prev = v;
         if (!rx.receiving) {
-            if (rx.waitLow) { if (!v) rx.waitLow = false; return; }
-            if (v) { rx.receiving = true; rx.t0 = now; rx.s.clear(); }
+            if (!v) { if (++rx.low >= 3) rx.waitLow = false; return; }
+            rx.low = 0;
+            if (rx.waitLow) return;
+            rx.receiving = true; rx.t0 = now; rx.s.clear();
             return;
         }
+        // changes only happen on slot boundaries; the middle of a slot is where we sample
+        if (v != was && (now - rx.t0) % SLOT == 3) { abort(rx); return; }
         if (now < rx.t0 + 3 + SLOT * rx.s.size()) return;
         rx.s.add(v);
         List<Boolean> s = rx.s;
-        if (s.size() == 1 && !v) { rx.receiving = false; rx.waitLow = true; return; }
-        int total = s.size() < 2 ? -1 : (!s.get(1) ? 9 : 2 + DATA_BITS + 2);
+        if (s.size() == 1 && !v) { abort(rx); return; }
+        int total = s.size() < 2 ? -1 : (!s.get(1) ? 9 : 2 + DATA_BITS + PAR);
         if (total < 0 || s.size() < total) return;
         rx.receiving = false;
         rx.waitLow = true;
+        rx.low = 0;
         if (!s.get(1)) {
-            if (parityOk(s, 2, 6)) applyEmote(id, val(s, 2, 6));
+            if (parityOk(s, 2, 6)) {
+                int e = val(s, 2, 6);
+                if (e == STOP || e < dev.ranul.client.emote.Emotes.count()) applyEmote(id, e);
+            }
         } else {
-            boolean even = false, odd = false;
-            for (int i = 0; i < DATA_BITS; i++) { if ((i & 1) == 0) even ^= s.get(2 + i); else odd ^= s.get(2 + i); }
-            if (even == s.get(2 + DATA_BITS) && odd == s.get(3 + DATA_BITS)) applyData(id, val(s, 2, DATA_BITS));
+            boolean[] par = new boolean[PAR];
+            for (int i = 0; i < DATA_BITS; i++) par[i % PAR] ^= s.get(2 + i);
+            for (int i = 0; i < PAR; i++) if (par[i] != s.get(2 + DATA_BITS + i)) return;
+            applyData(id, val(s, 2, DATA_BITS));
         }
     }
+
+    private static void abort(Rx rx) { rx.receiving = false; rx.waitLow = true; rx.low = 0; }
 
     private static Remote remote(UUID id) {
         Remote r = MAP.get(id);
@@ -121,8 +134,9 @@ public final class RemoteManager {
     }
 
     private static void applyData(UUID id, int v) {
-        Remote r = remote(id);
         int flags = v >> 18, cape = (v >> 8) & 1023, band = (v >> 4) & 15, nt = (v >> 3) & 1, col = v & 7;
+        if (cape >= CosmeticManager.capeEntries().size() || band >= CosmeticManager.bandanaEntries().size()) return; // garbage
+        Remote r = remote(id);
         r.cosmetics.clear();
         for (int i = 0; i < CosmeticManager.IDS.length; i++) if ((flags & (1 << (3 - i))) != 0) r.cosmetics.add(CosmeticManager.IDS[i]);
         List<String[]> cl = CosmeticManager.capeEntries();
@@ -163,10 +177,9 @@ public final class RemoteManager {
         o.add(true);
         o.add(true);
         bits(o, payload, DATA_BITS);
-        boolean even = false, odd = false;
-        for (int i = 0; i < DATA_BITS; i++) { if ((i & 1) == 0) even ^= o.get(2 + i); else odd ^= o.get(2 + i); }
-        o.add(even);
-        o.add(odd);
+        boolean[] par = new boolean[PAR];
+        for (int i = 0; i < DATA_BITS; i++) par[i % PAR] ^= o.get(2 + i);
+        for (boolean x : par) o.add(x);
         o.add(false);
         return toArray(o);
     }

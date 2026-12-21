@@ -712,3 +712,5 @@ cape|cape_699_yukiaim.png|Yukiaim
 cape|cape_700_zonixblack.png|Zonixblack
 cape|cape_701_zonixwhite.png|Zonixwhite
 cape|cape_702_zova.png|Zova
+bandana|bandana_13_night_sky_dark.png|Night Sky Dark
+bandana|bandana_14_red_screenshot.png|Red Screenshot

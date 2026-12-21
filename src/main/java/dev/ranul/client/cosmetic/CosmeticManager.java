@@ -367,14 +367,14 @@ public final class CosmeticManager {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         Tessellator t = Tessellator.getInstance();
         WorldRenderer wr = t.getWorldRenderer();
-        float h = 0.29f, y1 = -0.49f, y2 = -0.26f; // hugs the 0.28 hat layer; cell is 200x80 so 0.58 wide needs ~0.23 tall
+        float h = 0.29f, y1 = -0.47f, y2 = -0.24f; // hugs the 0.28 hat layer; cell is 200x80 so 0.58 wide needs ~0.23 tall
         float[][] corners = {{-h, -h}, {h, -h}, {h, h}, {-h, h}};
         // sides: front, right, back, left -> cell rows 0, 1, 2, 1 of the left column
         int[] rowOf = {0, 1, 2, 1};
         wr.begin(7, DefaultVertexFormats.POSITION_TEX);
         for (int i = 0; i < 4; i++) {
             float[] a = corners[i], b = corners[(i + 1) % 4];
-            float v0 = rowOf[i] * 0.25f, v1 = v0 + 0.25f;
+            float v1 = rowOf[i] * 0.25f, v0 = v1 + 0.25f; // image top is the lower edge of the band
             float ua = i == 3 ? 0.5f : 0f, ub = i == 3 ? 0f : 0.5f;
             wr.pos(a[0], y1, a[1]).tex(ua, v0).endVertex();
             wr.pos(b[0], y1, b[1]).tex(ub, v0).endVertex();

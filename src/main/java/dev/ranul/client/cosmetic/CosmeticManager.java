@@ -247,11 +247,40 @@ public final class CosmeticManager {
         GlStateManager.rotate(6f + speed * 28f + MathHelper.sin(time * 2f) * 2f, 1, 0, 0);
         Tessellator tess = Tessellator.getInstance();
         WorldRenderer wr = tess.getWorldRenderer();
+        // a real 10x16 box like the vanilla cape model: outer face, inner face and four edges that reuse the border pixels
+        final float hw = 0.3125f, d = 0.085f;
+        float eu = (uv[2] - uv[0]) * 0.012f, ev = (uv[3] - uv[1]) * 0.008f;
         wr.begin(7, DefaultVertexFormats.POSITION_TEX);
-        wr.pos(0.3125, 1.0, 0).tex(uv[0], uv[3]).endVertex();
-        wr.pos(-0.3125, 1.0, 0).tex(uv[2], uv[3]).endVertex();
-        wr.pos(-0.3125, 0.0, 0).tex(uv[2], uv[1]).endVertex();
-        wr.pos(0.3125, 0.0, 0).tex(uv[0], uv[1]).endVertex();
+        // outer face (seen from behind)
+        wr.pos(hw, 1.0, d).tex(uv[0], uv[3]).endVertex();
+        wr.pos(-hw, 1.0, d).tex(uv[2], uv[3]).endVertex();
+        wr.pos(-hw, 0.0, d).tex(uv[2], uv[1]).endVertex();
+        wr.pos(hw, 0.0, d).tex(uv[0], uv[1]).endVertex();
+        // inner face (against the back)
+        wr.pos(-hw, 1.0, 0).tex(uv[2], uv[3]).endVertex();
+        wr.pos(hw, 1.0, 0).tex(uv[0], uv[3]).endVertex();
+        wr.pos(hw, 0.0, 0).tex(uv[0], uv[1]).endVertex();
+        wr.pos(-hw, 0.0, 0).tex(uv[2], uv[1]).endVertex();
+        // left and right edges
+        float ul = uv[0] + eu, ur = uv[2] - eu;
+        wr.pos(hw, 1.0, 0).tex(ul, uv[3]).endVertex();
+        wr.pos(hw, 1.0, d).tex(ul, uv[3]).endVertex();
+        wr.pos(hw, 0.0, d).tex(ul, uv[1]).endVertex();
+        wr.pos(hw, 0.0, 0).tex(ul, uv[1]).endVertex();
+        wr.pos(-hw, 1.0, d).tex(ur, uv[3]).endVertex();
+        wr.pos(-hw, 1.0, 0).tex(ur, uv[3]).endVertex();
+        wr.pos(-hw, 0.0, 0).tex(ur, uv[1]).endVertex();
+        wr.pos(-hw, 0.0, d).tex(ur, uv[1]).endVertex();
+        // top and bottom edges
+        float vt = uv[1] + ev, vb = uv[3] - ev;
+        wr.pos(hw, 0.0, 0).tex(uv[0], vt).endVertex();
+        wr.pos(hw, 0.0, d).tex(uv[0], vt).endVertex();
+        wr.pos(-hw, 0.0, d).tex(uv[2], vt).endVertex();
+        wr.pos(-hw, 0.0, 0).tex(uv[2], vt).endVertex();
+        wr.pos(hw, 1.0, d).tex(uv[0], vb).endVertex();
+        wr.pos(hw, 1.0, 0).tex(uv[0], vb).endVertex();
+        wr.pos(-hw, 1.0, 0).tex(uv[2], vb).endVertex();
+        wr.pos(-hw, 1.0, d).tex(uv[2], vb).endVertex();
         tess.draw();
         GlStateManager.popMatrix();
     }

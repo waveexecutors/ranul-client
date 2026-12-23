@@ -1,10 +1,6 @@
 package dev.ranul.client.module.modules;
 
 import dev.ranul.client.module.Module;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.EntityPlayer;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 import net.minecraft.client.settings.GameSettings;
 import org.lwjgl.opengl.Display;
@@ -18,8 +14,7 @@ public class FpsBoostModule extends Module {
     private boolean fancy, shadows, vsync, vbo, snooper, bob;
     private int clouds, particles, limit, ao, savedBackgroundLimit;
     private boolean throttled;
-    private int distance, timer;
-    private final Map<Entity, Double> weights = new WeakHashMap<Entity, Double>();
+    private int distance;
 
     public FpsBoostModule() { super("FPS Boost", "Uncapped FPS, fast graphics, VBOs, far-mob culling, idle throttle", false, false, 0, 0);
         slider("Max render distance", 8f, 4f, 16f, 1f);
@@ -46,8 +41,6 @@ public class FpsBoostModule extends Module {
         g.entityShadows = shadows; g.limitFramerate = throttled ? savedBackgroundLimit : limit;
         g.enableVsync = vsync; g.ambientOcclusion = ao; g.snooperEnabled = snooper;
         g.renderDistanceChunks = distance;
-        for (Map.Entry<Entity, Double> e : weights.entrySet()) e.getKey().renderDistanceWeight = e.getValue();
-        weights.clear();
         throttled = false;
         Display.setVSyncEnabled(vsync);
         reload();
@@ -56,17 +49,6 @@ public class FpsBoostModule extends Module {
     /** Idle throttle: nobody is looking at the game while it is in the background. */
     @Override public void tick() {
         if (!enabled) return;
-        // items, frames, arrows, mobs: stop drawing them sooner (players are never touched)
-        if (++timer >= 10 && mc.theWorld != null) {
-            timer = 0;
-            float k = f("Entity distance");
-            for (Entity e : mc.theWorld.loadedEntityList) {
-                if (e instanceof EntityPlayer) continue;
-                Double w = weights.get(e);
-                if (w == null) { w = e.renderDistanceWeight; weights.put(e, w); }
-                e.renderDistanceWeight = w * k;
-            }
-        }
         boolean active = Display.isActive();
         if (!active && !throttled) {
             savedBackgroundLimit = mc.gameSettings.limitFramerate;

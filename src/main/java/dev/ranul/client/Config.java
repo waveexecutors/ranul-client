@@ -30,6 +30,7 @@ public final class Config {
         public boolean perfCull, perfIdle, perfNoFlames;
         public int savedRenderDistance = 12;
         public boolean share = true;
+        public java.util.Set<String> perfFlags = new java.util.LinkedHashSet<String>();
         public String cape = "";
         public String bandana = "";
         public Set<String> cosmetics = new LinkedHashSet<String>();

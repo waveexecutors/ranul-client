@@ -196,6 +196,12 @@ public class ClientEvents {
 
     /** FPS Boost: skip distant mobs and items entirely. */
     @SubscribeEvent
+    public void onNametag(RenderLivingEvent.Specials.Pre e) {
+        if (dev.ranul.client.Config.data.perfFlags.contains("tags") && mc.thePlayer != null
+                && e.entity.getDistanceSqToEntity(mc.thePlayer) > 24 * 24) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
     public void onLivingPre(RenderLivingEvent.Pre e) {
         FpsBoostModule m = ModuleManager.get(FpsBoostModule.class);
         boolean cull = dev.ranul.client.Config.data.perfCull || (m != null && m.enabled);

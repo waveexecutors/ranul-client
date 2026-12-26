@@ -22,6 +22,8 @@ public final class Config {
 
     public static class Data {
         public Map<String, ModData> modules = new LinkedHashMap<String, ModData>();
+        /** Master switch: hides every cosmetic, cape, bandana and ranuL+ nametag, yours and other users'. */
+        public boolean cosmeticsOff;
         public boolean nametag = true;
         public boolean ownNametag = true;
         public int nametagColor = 0xFF14D2;

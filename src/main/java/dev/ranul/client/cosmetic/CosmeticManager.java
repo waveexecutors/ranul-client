@@ -289,6 +289,7 @@ public final class CosmeticManager {
 
     /** Draws all enabled cosmetics on a player. x, y, z are the player's feet relative to the camera. */
     public static void render(EntityPlayer p, double x, double y, double z, float pt) {
+        if (Config.data.cosmeticsOff) return;
         if (cosSet().isEmpty() && (capeKey() == null || capeKey().isEmpty())) return;
         float time = (System.currentTimeMillis() % 100000L) / 1000f;
         float yawOff = lerp(p.prevRenderYawOffset, p.renderYawOffset, pt);
@@ -368,6 +369,7 @@ public final class CosmeticManager {
      * rig's space (feet origin, y up, front +z). Cape and wings follow the body, the rest follows the head bone.
      */
     public static void renderOnRig(dev.ranul.client.emote.Bobj.Rig rig, float time, float speed) {
+        if (Config.data.cosmeticsOff) return;
         boolean cape = capeKey() != null && !capeKey().isEmpty();
         if (!cape && cosSet().isEmpty()) return;
         beginState();

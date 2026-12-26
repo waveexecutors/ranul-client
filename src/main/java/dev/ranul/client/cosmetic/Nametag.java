@@ -18,7 +18,7 @@ public final class Nametag {
     /** Draws a nametag above your own head (vanilla never shows it). x, y, z are feet relative to the camera. */
     public static void renderSelf(EntityPlayer p, double x, double y, double z) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (!Config.data.nametag || !Config.data.ownNametag || mc.gameSettings.thirdPersonView == 0) return;
+        if (Config.data.cosmeticsOff || !Config.data.nametag || !Config.data.ownNametag || mc.gameSettings.thirdPersonView == 0) return;
         RenderManager rm = mc.getRenderManager();
         FontRenderer fr = mc.fontRendererObj;
         String name = p.getDisplayName().getFormattedText();
@@ -52,6 +52,7 @@ public final class Nametag {
 
     /** Full nametag (badge + name) for another ranuL user whose vanilla model, and so vanilla tag, was replaced by an emote. */
     public static void renderFull(EntityPlayer p, double x, double y, double z, int color, boolean badgeOn) {
+        if (Config.data.cosmeticsOff) badgeOn = false; // keep the plain name, drop the logo
         Minecraft mc = Minecraft.getMinecraft();
         if (p.isInvisible() || p.getDistanceSqToEntity(mc.getRenderViewEntity()) > 64 * 64) return;
         RenderManager rm = mc.getRenderManager();
@@ -82,6 +83,7 @@ public final class Nametag {
 
     /** Small ranuL+ badge above another ranuL user's vanilla nametag. */
     public static void renderBadge(EntityPlayer p, double x, double y, double z, int color) {
+        if (Config.data.cosmeticsOff) return;
         Minecraft mc = Minecraft.getMinecraft();
         RenderManager rm = mc.getRenderManager();
         GlStateManager.pushMatrix();

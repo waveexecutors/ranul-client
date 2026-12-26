@@ -8,6 +8,7 @@ A free Lunar-style client for **Forge 1.8.9**, written from scratch in Java.
 - Emote wheel (B): Spin, Bounce, Flip, Dance, Bow, Wobble, Helicopter, Levitate
 - Original cosmetics (animated bandana, halo, orbiting moon, wings)
 - **ranuL+**: free nametag with a colour-changeable logo badge
+- **Disable all** button in the Locker: turns off every cosmetic, cape, bandana and ranuL+ badge (yours and other users') until you turn them back on
 
 Emotes, cosmetics and the nametag are client-side and shown on your own player only (there is no server).
 OptiFine is not bundled (it is not redistributable) but runs next to this mod.

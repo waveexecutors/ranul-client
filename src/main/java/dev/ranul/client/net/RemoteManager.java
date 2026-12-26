@@ -201,7 +201,9 @@ public final class RemoteManager {
         for (int i = 1; i < bl.size() && i < 16; i++) if (bl.get(i)[0].equals(Config.data.bandana)) band = i;
         int col = 0;
         for (int i = 0; i < Nametag.COLORS.length; i++) if (Nametag.COLORS[i] == Config.data.nametagColor) col = i;
-        QUEUE.add(dataFrame((flags << 18) | (cape << 8) | (band << 4) | ((Config.data.nametag ? 1 : 0) << 3) | col));
+        int nt = Config.data.nametag ? 1 : 0;
+        if (Config.data.cosmeticsOff) flags = cape = band = nt = 0; // tell other ranuL users we wear nothing
+        QUEUE.add(dataFrame((flags << 18) | (cape << 8) | (band << 4) | (nt << 3) | col));
         nextLook = System.currentTimeMillis() + 30000;
     }
 
@@ -222,7 +224,7 @@ public final class RemoteManager {
         if (!in) { wasIn = false; active = null; QUEUE.clear(); emoteReq = -2; return; }
         long ms = System.currentTimeMillis();
         if (!wasIn) { wasIn = true; line = false; lastEmote = EmoteManager.current(); queueLook(); nextLook = ms + 30000; }
-        String key = Config.data.cosmetics + "|" + Config.data.cape + "|" + Config.data.bandana + "|" + Config.data.nametag + "|" + Config.data.nametagColor;
+        String key = Config.data.cosmetics + "|" + Config.data.cape + "|" + Config.data.bandana + "|" + Config.data.nametag + "|" + Config.data.nametagColor + "|" + Config.data.cosmeticsOff;
         if (!key.equals(lastKey) || ms >= nextLook || (newUserAt != 0 && ms >= newUserAt)) {
             lastKey = key;
             newUserAt = 0;

@@ -50,6 +50,10 @@ public class CosmeticsGui extends RanulScreen {
             final int t = i;
             btns.add(Btn.flat(px + 8, py + 40 + i * 20, SIDE - 8, 16, TABS[i], () -> tab = t));
         }
+        btns.add(Btn.flat(px + 8, py + ph - 24, SIDE - 8, 16, null, () -> {
+            Config.data.cosmeticsOff = !Config.data.cosmeticsOff;
+            Config.save();
+        }));
     }
 
     private boolean in(int mx, int my, float x, float y, float w, float h) {
@@ -73,6 +77,10 @@ public class CosmeticsGui extends RanulScreen {
         Draw.image(Draw.LOGO, px + 8, py + 5, 20, 20, 0xFFFFFFFF);
         Draw.spaced("Locker", px + 62, py + 10, 0xFFFFFFFF);
         for (int i = 0; i < TABS.length; i++) btns.get(i + 1).fill = tab == i ? 0xFF3B82F6 : 0;
+        Btn master = btns.get(TABS.length + 1);
+        master.label = Config.data.cosmeticsOff ? "Enable all" : "Disable all";
+        master.fill = Config.data.cosmeticsOff ? 0xFF229A5B : 0xFFA21D44;
+        if (Config.data.cosmeticsOff) Draw.centered("All cosmetics OFF", px + SIDE / 2f + 4, py + ph - 36, 0xFFFF6A8A);
 
         hoverEmote = -1;
         hoverName = "";
